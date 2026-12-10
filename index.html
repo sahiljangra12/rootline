@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#04070d">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rootline">
 <title>Rootline — climate risk and aid finder for American farms</title>
 <meta name="claude:search" content="A farm climate-risk website: pick any US farm on a map, choose a crop, and it pulls 45 years of daily weather history to measure spring-frost, drought, heat and flood risk with trends. It prices a parametric (weather-index) insurance policy from that history, screens USDA disaster and insurance programs, and builds a weather evidence report for a loss date. Clean white layout with a green map hero and year-by-year charts, like an extension-service risk dashboard.">
 <meta name="description" content="Rootline measures a farm's frost, drought, heat and flood risk from 45 years of daily weather, prices weather-index cover, and finds the USDA programs it qualifies for.">
@@ -12,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/style.css?v=18">
+<link rel="stylesheet" href="css/style.css?v=20">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6a41'/%3E%3Cpath d='M5 22c6-3 16-3 22 0M5 17c6-3 16-3 22 0M16 6v8' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -122,10 +126,12 @@
       <h1>Know what to do on your farm</h1>
       <p>This week's forecast turned into clear go / wait decisions for spraying, planting, frost, irrigation and harvest, plus 45 years of weather risk for your exact field. Free, no sign-up.</p>
     </div>
+    <div class="welcome" id="welcome" hidden><span id="welcomeTxt"></span><button type="button" class="linkbtn" id="newFarm">Use a different farm</button></div>
     <form class="console" id="finder" autocomplete="off">
       <div class="step" id="st1">
         <div class="sh"><b>01</b><span>Locate your farm</span><i id="st1s">WAITING</i></div>
         <div class="sugg"><label for="place" class="sr">Town, ZIP or county</label><input id="place" placeholder="Type a town or ZIP code" aria-describedby="coords"><ul id="sugg" hidden></ul></div>
+        <label for="farmName" style="margin-top:10px">Name your farm (optional)<input id="farmName" maxlength="40" placeholder="e.g. North Orchard" autocomplete="off"></label>
         <div class="fieldinfo" id="fieldInfo" hidden><span id="fieldTxt"></span><span><button type="button" class="linkbtn" id="fEdit">Edit outline</button> · <button type="button" class="linkbtn" id="fClear">Remove</button></span></div>
         <p class="hint" id="hint1">Then tap the map to drop your pin, or use <b>Draw my field</b> to outline it.</p>
       </div>
@@ -183,6 +189,21 @@
 </section>
 
 <style>
+.greet{font:500 clamp(20px,2.2vw,26px)/1.35 Barlow,sans-serif;margin-top:14px;max-width:62ch}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.act{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;font-size:13px}.act svg{width:18px;height:18px}.act[aria-pressed=true]{background:#fff;color:#000}
+.welcome{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px;margin-bottom:12px;border:1px solid rgb(53 224 122/.5);background:rgb(53 224 122/.08);border-radius:4px;font-size:16px}
+.diary{margin-top:26px;padding:20px}
+.dh h3{font:600 16px Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase}.dh p{margin-top:4px}
+.dq{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.dq button{min-height:46px;padding:8px 14px;border:1px solid rgb(255 255 255/.2);background:transparent;color:#fff;border-radius:4px;font:600 14px Barlow,sans-serif;cursor:pointer}.dq button:hover{border-color:#fff;background:rgb(255 255 255/.06)}
+.dnote{display:flex;gap:8px;margin-top:10px}.dnote input{flex:1}.dnote .btn{min-height:48px;padding:8px 16px}
+.dlist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:6px}
+.dlist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:4px}
+.dlist time{font:500 12px var(--mono);color:var(--muted);white-space:nowrap;padding-top:2px}.dlist b{display:block}.dlist .w{font-size:13px;color:var(--muted)}
+.dlist button{background:none;border:0;color:var(--muted);cursor:pointer;min-height:32px;font-size:13px;text-decoration:underline}
+.drow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:10px}
+@media(max-width:520px){.dnote{flex-direction:column}}
 .todayhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
 .todayhead p{font:500 12px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
 .nowstrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -205,6 +226,13 @@ table.dec{border-collapse:separate;border-spacing:4px;min-width:860px}
 <section class="band" id="today"><div class="wrap">
   <p class="kicker">01 · THIS WEEK ON YOUR FARM</p>
   <div class="todayhead"><h2>What to do this week</h2><p id="todayFor"></p></div>
+  <p class="greet" id="greet" hidden></p>
+  <div class="acts" id="acts" hidden>
+    <button type="button" class="btn ghost act" id="listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Listen</span></button>
+    <button type="button" class="btn ghost act" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5" fill="currentColor"/><circle cx="18" cy="6" r="2.5" fill="currentColor"/><circle cx="18" cy="18" r="2.5" fill="currentColor"/><path d="m8 11 8-4M8 13l8 4" stroke="currentColor" stroke-width="2"/></svg><span>Share with my crew</span></button>
+    <button type="button" class="btn ghost act" id="install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v7m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Add to my phone</span></button>
+    <span class="small" id="actMsg" aria-live="polite"></span>
+  </div>
   <div class="empty" id="todayEmpty">Find your farm at the top and press Get my farm plan to see this week's decisions.</div>
   <div id="todayBody" hidden>
     <dl class="nowstrip" id="nowStrip"></dl>
@@ -212,6 +240,13 @@ table.dec{border-collapse:separate;border-spacing:4px;min-width:860px}
     <div class="scroll"><table class="dec" id="decTbl"></table></div>
     <div class="dleg"><span><i style="background:rgb(53 224 122/.5)"></i>Go</span><span><i style="background:rgb(255 181 71/.55)"></i>Careful</span><span><i style="background:rgb(255 107 74/.6)"></i>Don't / act now</span><span>Tap any box to see why</span></div>
     <p class="decwhy" id="decWhy" aria-live="polite">Tap any box above to see the reason.</p>
+    <div class="diary card">
+      <div class="dh"><h3>Farm diary</h3><p class="small">One tap to record what you did. Today's weather is saved with it, and these are the records insurance and USDA claims ask for.</p></div>
+      <div class="dq" id="diaryQuick" role="group" aria-label="Add to diary"></div>
+      <div class="dnote"><label for="diaryNote" class="sr">Note</label><input id="diaryNote" maxlength="200" placeholder="Add a note (optional), e.g. Captan on block 3, 40 gal"><button type="button" class="btn" id="diaryAdd">Save note</button></div>
+      <ol class="dlist" id="diaryList"></ol>
+      <div class="drow"><button type="button" class="linkbtn" id="diaryCopy">Copy my diary</button><span class="small">Saved only on this device.</span></div>
+    </div>
     <p class="small" style="margin-top:12px">Forecast from NOAA and ECMWF weather models via Open-Meteo, refreshed every hour, for your exact point. These are rules of thumb from US extension guidance. Always follow the pesticide label, and check your own field before acting.</p>
   </div>
 </div></section>
@@ -394,16 +429,26 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700
 footer{border-top:1px solid var(--line);padding:28px max(5vw,16px);font-size:14px;color:var(--muted)}
 footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 </style>
+<section class="band about" id="about"><div class="wrap">
+  <p class="kicker">BUILT WITH FARMERS</p>
+  <h2>A tool that listens back</h2>
+  <div class="ab">
+    <p>Rootline is built by Sahil at Sahil Lab. He grew up around farming and saw first-hand how one bad night of weather, or one missed deadline, can cost a family a season. It's free, it needs no account, and your farm details stay on your own phone.</p>
+    <div class="card abc"><h3>Tell us what would help you</h3><p>Something wrong for your area? A decision you wish it helped with? A crop that's missing? Every message is read.</p>
+      <p style="margin-top:10px"><a class="btn" href="mailto:sfnu1@jh.edu?subject=Rootline%20feedback">Email Sahil</a> <span class="small" style="margin-left:8px">sfnu1@jh.edu</span></p></div>
+  </div>
+</div></section>
+<style>.about .ab{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;margin-top:20px;align-items:start}.about .ab>p{font-size:19px;line-height:1.6;color:#dfe3e8}.abc{padding:22px}.abc p{color:var(--muted);margin-top:6px}@media(max-width:800px){.about .ab{grid-template-columns:minmax(0,1fr)}}</style>
 <footer><div class="wrap">
   <p>Rootline · built by <a href="https://sahiljangra12.github.io">Sahil Lab</a> · <a href="https://github.com/sahiljangra12/rootline">Source code</a></p>
   <p>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (ERA5, Copernicus). Not insurance or legal advice.</p>
 </div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/crops.js?v=18"></script>
-<script src="js/programs.js?v=18"></script>
-<script src="js/engine.js?v=18"></script>
-<script src="js/today.js?v=18"></script>
-<script src="js/app.js?v=18"></script>
+<script src="js/crops.js?v=20"></script>
+<script src="js/programs.js?v=20"></script>
+<script src="js/engine.js?v=20"></script>
+<script src="js/today.js?v=20"></script>
+<script src="js/app.js?v=20"></script>
 </body>
 </html>

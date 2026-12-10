@@ -258,8 +258,9 @@ async function analyse() {
     await new Promise(r => setTimeout(r, 30));
     renderRisk(); if (S.F) renderToday(); stage = 4; seq(4, "run"); await new Promise(r => setTimeout(r, 60));
     setupPolicy(); setupEvidence(); seq(6, "ok"); $("st3s").textContent = "MISSION COMPLETE";
+    if (!$("welcome").hidden) $("welcomeTxt").textContent = `Welcome back, ${farmName()}. Your week is ready below.`;
     msg(`Your farm plan is ready below: this week's decisions plus ${S.years.length} years of risk history.`);
-    store.set("last", { lat: S.lat, lon: S.lon, label: S.label, crop: S.crop, bloom: $("bloom").value, off: $("off").value });
+    store.set("last", { lat: S.lat, lon: S.lon, label: S.label, crop: S.crop, bloom: $("bloom").value, off: $("off").value, name: $("farmName").value });
   } catch (err) {
     seq(stage, "err"); msg("Couldn't load weather: " + err.message + ".");
   } finally { $("go").disabled = false; }
@@ -300,12 +301,72 @@ function renderToday() {
   $("brief").innerHTML = brief.map(b => `<li class="b-${b.s}">${esc(b.t)}</li>`).join("");
   $("decTbl").innerHTML = `<thead><tr><th scope="col">Decision</th>${F.fc.map((d, i) => `<th scope="col">${i === 0 ? "Today" : dayName(d.date).split(",")[0]}</th>`).join("")}</tr></thead><tbody>` +
     rows.map((r, ri) => `<tr><th scope="row">${r.name}</th>${r.cells.map((x, ci) => `<td><button type="button" class="dc dc-${x.s}" data-r="${ri}" data-c="${ci}" title="${esc(x.why)}">${esc(x.t)}</button></td>`).join("")}</tr>`).join("") + "</tbody>";
+  const name = farmName(), hr = new Date().getHours(), hello = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  const cnt = (id, st) => (rows.find(r => r.id === id)?.cells || []).filter(x => st.includes(x.s)).length;
+  const bits = [], fr = cnt("frost", ["bad", "warn"]), sp = cnt("spray", ["good"]), fe = cnt("fert", ["bad"]), wa = cnt("water", ["bad"]), he = cnt("heat", ["bad", "warn"]);
+  if (fr) bits.push(`${fr} cold night${fr > 1 ? "s" : ""} to watch`); bits.push(sp ? `${sp} good spray day${sp > 1 ? "s" : ""}` : "no good spray days");
+  if (fe) bits.push("heavy rain coming, so hold fertilizer"); if (wa) bits.push("crops getting dry"); if (he) bits.push("hot days for your crew");
+  $("greet").hidden = false; $("greet").textContent = `${hello}, ${name}. This week: ${bits.join(", ")}.`;
+  $("acts").hidden = false; S.briefText = [$("greet").textContent, ...brief.map(b => b.t)];
+  renderDiary();
   $("todayFor").textContent = `${S.label} · ${c.name}${ctx.stageFor && ctx.stageFor(F.fc[0].date) ? " · bud stage: " + ctx.stageFor(F.fc[0].date)[1] : ""}`;
 }
 $("decTbl").addEventListener("click", e => { const b = e.target.closest(".dc"); if (!b || !S.todayRows) return;
   const r = S.todayRows[+b.dataset.r], x = r.cells[+b.dataset.c], d = S.F.fc[+b.dataset.c].date;
   document.querySelectorAll(".dc.sel").forEach(z => z.classList.remove("sel")); b.classList.add("sel");
   $("decWhy").innerHTML = `<b>${esc(r.name)} · ${esc(dayName(d))}:</b> ${esc(x.why)}`; });
+
+/* ---------- connection: farm name, listen, share, install ---------- */
+function farmName() { return ($("farmName").value || "").trim() || S.label || "your farm"; }
+$("farmName").addEventListener("input", () => { const l = store.get("last"); if (l) { l.name = $("farmName").value; store.set("last", l); } });
+let speaking = false;
+$("listen").addEventListener("click", () => {
+  if (!("speechSynthesis" in window)) { $("actMsg").textContent = "Your browser can't read aloud."; return; }
+  if (speaking) { speechSynthesis.cancel(); return; }
+  const u = new SpeechSynthesisUtterance((S.briefText || []).join(". ").replace(/°F/g, " degrees").replace(/(\d)\s?in\b/g, "$1 inches").replace(/–/g, " to "));
+  u.lang = "en-US"; u.rate = 0.95;
+  u.onstart = () => { speaking = true; $("listen").setAttribute("aria-pressed", "true"); $("listen").querySelector("span").textContent = "Stop"; };
+  u.onend = u.onerror = () => { speaking = false; $("listen").setAttribute("aria-pressed", "false"); $("listen").querySelector("span").textContent = "Listen"; };
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+});
+$("share").addEventListener("click", async () => {
+  const url = location.origin + location.pathname, text = `Rootline plan for ${farmName()} (${C[S.crop].name}):\n` + (S.briefText || []).slice(1).map(t => "• " + t).join("\n") + `\n\nSee the full week: ${url}`;
+  try { if (navigator.share) { await navigator.share({ title: "This week on the farm", text }); $("actMsg").textContent = "Shared."; return; } } catch (e) { if (e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); $("actMsg").textContent = "Copied. Paste it into a text or WhatsApp message."; } catch (e) { $("actMsg").textContent = "Couldn't copy on this browser."; }
+});
+let installEvt = null; const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install").hidden = false; });
+if (isIOS && !standalone) $("install").hidden = false;
+$("install").addEventListener("click", async () => {
+  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; $("actMsg").textContent = r.outcome === "accepted" ? "Added to your phone." : ""; installEvt = null; $("install").hidden = true; }
+  else if (isIOS) $("actMsg").textContent = "On iPhone: tap the Share button at the bottom of Safari, then \"Add to Home Screen\".";
+});
+
+/* ---------- farm diary (saved on this device) ---------- */
+const DIARY_TYPES = ["Sprayed", "Planted", "Irrigated", "Fertilized", "Harvested", "Saw frost damage", "Saw storm damage"];
+$("diaryQuick").innerHTML = DIARY_TYPES.map(t => `<button type="button" data-t="${t}">+ ${t}</button>`).join("");
+const diaryKey = () => S.lat == null ? null : `diary:${S.lat.toFixed(3)},${S.lon.toFixed(3)}`;
+function wxNow() { const d = S.F && S.F.fc[0]; if (!d) return "";
+  const h = d.hours.find(x => x.hr === new Date().getHours()) || {}; return `Low ${Math.round(d.tmin)}°F · high ${Math.round(d.tmax)}°F · wind ${Math.round(h.w ?? 0)} mph · rain ${d.rain.toFixed(2)} in`; }
+function addDiary(what, note) {
+  const k = diaryKey(); if (!k) { $("actMsg").textContent = "Find your farm first."; return; }
+  const list = store.get(k) || [], now = new Date();
+  list.unshift({ at: now.toLocaleDateString("en-CA") + " " + now.toTimeString().slice(0, 5), what, note: note || "", wx: wxNow(), crop: C[S.crop].name });
+  store.set(k, list.slice(0, 500)); renderDiary();
+}
+function renderDiary() {
+  const k = diaryKey(), list = (k && store.get(k)) || [];
+  $("diaryList").innerHTML = list.length ? list.map((e, i) => `<li><time>${esc(e.at)}</time><div><b>${esc(e.what)}</b>${e.note ? esc(e.note) : ""}<div class="w">${esc(e.wx)}</div></div><button type="button" data-del="${i}">Delete</button></li>`).join("")
+    : '<li class="small" style="display:block">Nothing recorded yet. Tap a button above after you finish a job.</li>';
+}
+$("diaryQuick").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) addDiary(b.dataset.t, $("diaryNote").value.trim()), $("diaryNote").value = ""; });
+$("diaryAdd").addEventListener("click", () => { const n = $("diaryNote").value.trim(); if (n) { addDiary("Note", n); $("diaryNote").value = ""; } });
+$("diaryList").addEventListener("click", e => { const b = e.target.closest("button[data-del]"); if (!b) return; const k = diaryKey(), list = store.get(k) || []; list.splice(+b.dataset.del, 1); store.set(k, list); renderDiary(); });
+$("diaryCopy").addEventListener("click", async () => {
+  const list = store.get(diaryKey()) || [], txt = `Farm diary — ${farmName()} (${S.lat?.toFixed(4)}, ${S.lon?.toFixed(4)})\n` + list.map(e => `${e.at}  ${e.what}${e.note ? ": " + e.note : ""}  [${e.wx}]`).join("\n");
+  try { await navigator.clipboard.writeText(txt); $("diaryCopy").textContent = "Copied"; } catch (e) { $("diaryCopy").textContent = "Couldn't copy"; }
+  setTimeout(() => $("diaryCopy").textContent = "Copy my diary", 2000);
+});
 
 /* ---------- peril definitions ---------- */
 function perils() {
@@ -554,6 +615,12 @@ tick(); setInterval(tick, 1000);
 /* ---------- restore last farm ---------- */
 try { const fp = store.get("field"); if (map && Array.isArray(fp) && fp.length >= 3) showField(fp, false); } catch (e) {}
 const last = store.get("last");
-if (last && isFinite(last.lat)) { setPoint(last.lat, last.lon, last.label); if (C[last.crop]) pickCrop(last.crop); $("bloom").value = last.bloom || ""; $("off").value = last.off || 0; msg("Last farm restored. Press Launch analysis to run it again."); }
+if (last && isFinite(last.lat)) {
+  setPoint(last.lat, last.lon, last.label, { fly: false }); if (map) map.setView([last.lat, last.lon], 14);
+  if (C[last.crop]) pickCrop(last.crop); $("bloom").value = last.bloom || ""; $("off").value = last.off || 0; $("farmName").value = last.name || "";
+  $("welcome").hidden = false; $("welcomeTxt").textContent = `Welcome back. Opening ${last.name || last.label}…`;
+  setTimeout(() => analyse(), 400);
+}
+$("newFarm").addEventListener("click", () => { store.set("last", null); if (S.field) clearField(); $("welcome").hidden = true; $("place").value = ""; $("farmName").value = ""; S.lat = S.lon = null; updateSteps(); $("place").focus(); msg("Find your new farm."); });
 updateSteps(); if (!last || !C[last.crop]) pickCrop(cropSel.value || "apple");
 }
