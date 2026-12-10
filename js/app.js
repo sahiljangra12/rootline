@@ -40,15 +40,21 @@ $("examples").addEventListener("click", e => {
 /* ---------- map ---------- */
 let map = null, marker = null;
 try {
-  map = L.map("map", { scrollWheelZoom: false }).setView([39, -96], 4);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 17, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+  map = L.map("map", { scrollWheelZoom: false, zoomControl: false, attributionControl: true }).setView([38.5, -88], window.innerWidth < 860 ? 3 : 5);
+  L.control.zoom({ position: "bottomleft" }).addTo(map);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }).addTo(map);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, opacity: .8 }).addTo(map);
+  map.on("mousemove", e => { $("hudBR").textContent = `LAT ${e.latlng.lat.toFixed(4)} · LON ${e.latlng.lng.toFixed(4)}`; });
   map.on("click", e => { setPoint(e.latlng.lat, e.latlng.lng, ""); msg("Location set. Choose a crop and press Analyse."); });
 } catch (e) { $("map").innerHTML = '<p class="small" style="padding:20px">Map could not load. Search for a place instead.</p>'; }
 function setPoint(lat, lon, label) {
   S.lat = +(+lat).toFixed(4); S.lon = +(+lon).toFixed(4); S.label = label || `${S.lat.toFixed(3)}, ${S.lon.toFixed(3)}`;
   $("place").value = S.label; $("coords").textContent = `${S.lat.toFixed(3)}°, ${S.lon.toFixed(3)}°`;
-  if (map) { if (marker) marker.setLatLng([S.lat, S.lon]); else marker = L.circleMarker([S.lat, S.lon], { radius: 9, color: "#fff", weight: 3, fillColor: "#1d6a41", fillOpacity: 1 }).addTo(map);
-    map.setView([S.lat, S.lon], Math.max(map.getZoom(), 8)); }
+  $("hudTR").innerHTML = `TARGET ACQUIRED<br>${esc(S.label.toUpperCase())}`;
+  $("hudBR").textContent = `LAT ${S.lat.toFixed(4)} · LON ${S.lon.toFixed(4)}`;
+  if (map) { const icon = L.divIcon({ className: "", html: '<div class="reticle"></div>', iconSize: [0, 0] });
+    if (marker) marker.setLatLng([S.lat, S.lon]); else marker = L.marker([S.lat, S.lon], { icon, keyboard: false }).addTo(map);
+    map.flyTo([S.lat, S.lon], 12, { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1.6 }); }
 }
 
 /* ---------- place search (Open-Meteo geocoding) ---------- */
@@ -328,6 +334,10 @@ Prepared with Rootline on ${todayStr()}. Reanalysis is a modelled grid value; pa
     ${E.days.map(x => `<tr><td class="num">${x.date}</td><td class="r num">${f1(x.lo)}</td><td class="r num">${f1(x.hi)}</td><td class="r num">${f2(x.p)}</td></tr>`).join("")}</tbody></table>`;
   $("evCopy").onclick = async () => { try { await navigator.clipboard.writeText(txt); $("evCopy").textContent = "Copied"; } catch (e) { $("evCopy").textContent = "Select the text above to copy"; } };
 });
+
+/* ---------- mission clock ---------- */
+const tick = () => { const d = new Date(); $("utc").textContent = d.toISOString().slice(11, 19) + " UTC"; };
+tick(); setInterval(tick, 1000);
 
 /* ---------- restore last farm ---------- */
 const last = store.get("last");

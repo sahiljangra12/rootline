@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#04070d">
 <title>Rootline — climate risk and aid finder for American farms</title>
 <meta name="claude:search" content="A farm climate-risk website: pick any US farm on a map, choose a crop, and it pulls 45 years of daily weather history to measure spring-frost, drought, heat and flood risk with trends. It prices a parametric (weather-index) insurance policy from that history, screens USDA disaster and insurance programs, and builds a weather evidence report for a loss date. Clean white layout with a green map hero and year-by-year charts, like an extension-service risk dashboard.">
 <meta name="description" content="Rootline measures a farm's frost, drought, heat and flood risk from 45 years of daily weather, prices weather-index cover, and finds the USDA programs it qualifies for.">
 <meta property="og:title" content="Rootline — climate risk and aid finder for American farms">
 <meta property="og:description" content="45 years of a farm's own weather, turned into risk, prices and USDA help.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6a41'/%3E%3Cpath d='M5 22c6-3 16-3 22 0M5 17c6-3 16-3 22 0M16 6v8' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -17,40 +18,61 @@
 <body>
 
 <style>
-.top{position:sticky;top:0;z-index:1000;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;font:800 21px Archivo,sans-serif;color:var(--ink);text-decoration:none}
-.top nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
-.top nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:8px}
-.top nav a:hover{background:var(--soft)}
+.top{position:sticky;top:0;z-index:1000;background:rgb(4 7 13/.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);flex-wrap:wrap;max-width:none}
+.brand{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none}
+.brand b{font:700 24px "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.brand small{display:block;font:500 11px var(--mono);color:var(--muted);letter-spacing:.08em}
+.top nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
+.top nav a{color:var(--ink);text-decoration:none;font:600 14px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:10px 12px;border-radius:6px}
+.top nav a:hover{background:var(--soft);color:var(--field)}
+.live{display:flex;align-items:center;gap:8px;font:500 12px var(--mono);color:var(--muted);letter-spacing:.04em}
+.live i{width:8px;height:8px;border-radius:50%;background:#35e07a;box-shadow:0 0 10px #35e07a;animation:blink 2.4s infinite}
+@keyframes blink{50%{opacity:.35}}
+@media(max-width:980px){.live{display:none}}
 @media(max-width:720px){.top nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}.top nav a{flex:none}}
 </style>
 <header class="top"><div class="wrap">
-  <a class="brand" href="#"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--field)"/><path d="M5 22c6-3 16-3 22 0M5 17c6-3 16-3 22 0M16 6v8" stroke="var(--fieldInk)" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Rootline</a>
-  <nav aria-label="Sections"><a href="#risk">Risk report</a><a href="#policy">Policy designer</a><a href="#aid">Aid finder</a><a href="#evidence">Loss evidence</a><a href="#method">Method</a></nav>
+  <a class="brand" href="#"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#0b3d91"/><ellipse cx="20" cy="20" rx="19" ry="7" fill="none" stroke="#fc3d21" stroke-width="2.2" transform="rotate(-24 20 20)"/><path d="M9 25c6-3 16-3 22 0M10 20c6-3 15-3 20 0M20 9v8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span><b>Rootline</b><small>FARM CLIMATE OBSERVATORY</small></span></a>
+  <span class="live"><i></i><span>ERA5 LINK · <span id="utc">--:--:-- UTC</span></span></span>
+  <nav aria-label="Sections"><a href="#risk">Risk</a><a href="#policy">Policy</a><a href="#aid">Aid</a><a href="#evidence">Evidence</a><a href="#method">Method</a></nav>
 </div></header>
 
 <style>
-.hero{padding:clamp(28px,4vw,56px) max(5vw,16px) clamp(28px,4vw,48px);background:linear-gradient(180deg,var(--soft),var(--bg))}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,3vw,44px);align-items:stretch}
-.hero h1 span{color:var(--field)}
-.finder{display:grid;gap:14px;margin-top:22px}
+.hero{position:relative;min-height:min(92vh,880px);display:grid;align-items:center;padding:clamp(24px,4vw,56px) max(5vw,16px);overflow:hidden;border-bottom:1px solid var(--line)}
+#map{position:absolute;inset:0;z-index:0;background:#02050a}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgb(4 7 13/.94) 0%,rgb(4 7 13/.72) 34%,rgb(4 7 13/.08) 62%,rgb(4 7 13/.25) 100%),linear-gradient(0deg,var(--bg) 0%,transparent 18%)}
+.hero .wrap{position:relative;z-index:2;width:100%;pointer-events:none}
+.panel{pointer-events:auto;max-width:560px;padding:clamp(18px,2.4vw,30px);border:1px solid var(--line2);border-radius:14px;background:rgb(6 12 24/.62);backdrop-filter:blur(16px);box-shadow:0 30px 80px rgb(0 0 0/.55)}
+.panel h1{font-size:clamp(34px,3.9vw,54px)}.panel h1 span{color:var(--field);text-shadow:0 0 30px rgb(76 201 240/.35)}
+.hud{position:absolute;z-index:2;font:500 12px var(--mono);color:rgb(200 220 255/.8);letter-spacing:.06em;pointer-events:none;text-shadow:0 1px 3px #000}
+.hud.tr{top:18px;right:max(5vw,16px);text-align:right}.hud.br{bottom:26px;right:max(5vw,16px);text-align:right}
+.finder{display:grid;gap:14px;margin-top:20px}
 .finder .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.sugg{position:relative}.sugg ul{position:absolute;z-index:1200;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.sugg{position:relative}.sugg ul{position:absolute;z-index:1200;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:#0b1424;border:1px solid var(--line2);border-radius:10px;box-shadow:0 20px 40px rgb(0 0 0/.5)}
 .sugg li button{width:100%;text-align:left;background:none;border:0;padding:10px;border-radius:8px;cursor:pointer;min-height:44px}.sugg li button:hover{background:var(--soft)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px}
-.chip:hover{border-color:var(--field)}
-#map{min-height:420px;height:100%;border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--shadow);z-index:1}
-.status{margin-top:4px;font-size:14px;color:var(--muted);min-height:22px}
-.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--field);transition:width .2s}
-.adv{font-size:14px}.adv summary{cursor:pointer;color:var(--muted);padding:6px 0}
-@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}#map{min-height:320px}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--line2);background:rgb(76 201 240/.06);color:var(--ink);border-radius:999px;padding:7px 13px;min-height:38px;cursor:pointer;font:500 13px Barlow,sans-serif;letter-spacing:.02em}
+.chip:hover{border-color:var(--field);color:var(--field)}
+.status{font:500 13px var(--mono);color:var(--muted);min-height:22px}
+.bar{height:3px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--field),#fff);box-shadow:0 0 12px var(--field);transition:width .2s}
+.adv{font-size:14px}.adv summary{cursor:pointer;color:var(--muted);padding:6px 0;font:500 13px var(--mono)}
+.reticle{width:64px;height:64px;margin:-32px 0 0 -32px;border:1.5px solid var(--red);border-radius:50%;box-shadow:0 0 18px rgb(252 61 33/.6);animation:pulse 2s infinite;background:radial-gradient(circle,var(--red) 0 3px,transparent 4px)}
+.reticle::before,.reticle::after{content:"";position:absolute;background:var(--red)}
+.reticle::before{left:50%;top:-10px;bottom:-10px;width:1px}.reticle::after{top:50%;left:-10px;right:-10px;height:1px}
+@keyframes pulse{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.25);opacity:.55}}
+.leaflet-container{font:12px Barlow,sans-serif}.leaflet-control-attribution{background:rgb(4 7 13/.7)!important;color:#9fb0c8!important}.leaflet-control-attribution a{color:#cfe!important}
+.leaflet-bar a{background:#0b1424!important;color:#e8eef8!important;border-color:var(--line2)!important}
+@media(max-width:860px){.hero{min-height:auto;align-items:end;padding-top:46vh}.hero::after{background:linear-gradient(0deg,var(--bg) 30%,rgb(4 7 13/.55) 60%,transparent 85%)}.hud.br{display:none}}
 @media(max-width:480px){.finder .row{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="hero"><div class="wrap">
-  <div>
-    <h1>Your farm's own weather history, turned into <span>risk, prices and help</span>.</h1>
-    <p class="lede">Pick any farm in the United States. Rootline reads 45 years of its daily weather, measures how often frost, drought, heat and downpours would have hurt your crop, prices weather-index cover, and lists the USDA programs you can use.</p>
+<section class="hero">
+  <div id="map" role="application" aria-label="Satellite map: click to choose the farm location"></div>
+  <div class="hud tr" id="hudTR">EARTH OBSERVATION · CONUS<br>CLICK MAP TO ACQUIRE TARGET</div>
+  <div class="hud br" id="hudBR">LAT --.---- · LON ---.----</div>
+  <div class="wrap"><div class="panel">
+    <p class="kicker">MISSION · PROTECT EVERY AMERICAN ACRE</p>
+    <h1>Your farm's weather history, turned into <span>risk, prices and help</span>.</h1>
+    <p class="lede" style="font-size:17px">Pick any US farm. Rootline reads 45 years of its daily weather, measures frost, drought, heat and downpour risk, prices weather-index cover, and finds the USDA programs you can use.</p>
     <form class="finder" id="finder" autocomplete="off">
       <div class="sugg"><label for="place">Farm location<input id="place" placeholder="Town, county or ZIP — or click the map" aria-describedby="coords"></label><ul id="sugg" hidden></ul></div>
       <div class="row">
@@ -64,33 +86,33 @@
         <p class="small" id="offHelp">Weather-grid nights are smoothed. In our test against the 2012 Michigan freeze, orchards ran about 5 °F colder. Use 3–5 for valley floors and frost pockets, 0 for hillside sites with good air drainage.</p>
       </details>
       <div class="chips" aria-label="Example farms" id="examples"></div>
-      <div><button class="btn" id="go" type="submit">Analyse this farm</button> <span class="small num" id="coords"></span></div>
+      <div><button class="btn" id="go" type="submit">Analyse farm</button> <span class="small num" id="coords"></span></div>
       <div class="status" role="status" aria-live="polite"><span id="msg">Choose a farm to begin.</span><div class="bar" id="bar" hidden><i></i></div></div>
     </form>
-  </div>
-  <div id="map" role="application" aria-label="Map: click to choose the farm location"></div>
-</div></section>
+  </div></div>
+</section>
 
 <style>
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:24px}
-.kpi{padding:16px 16px 12px;border-top:4px solid var(--c)}
-.kpi h3{font-size:15px;color:var(--muted);font-weight:700}
-.kpi .big{font:800 clamp(28px,3vw,38px)/1.05 Archivo,sans-serif;margin:8px 0 4px;color:var(--c)}
+.kpi{padding:18px 18px 14px;border-top:2px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 45%),var(--card)}
+.kpi h3{font:500 12px var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.kpi .big{font:700 clamp(34px,3.6vw,46px)/1 "Barlow Condensed",sans-serif;margin:10px 0 6px;color:var(--c);text-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
 .kpi p{font-size:14px}
 .kpi .spark{height:54px;margin-top:10px}
 .kpi .spark svg{width:100%;height:100%}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:28px 0 10px}
-.tab{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;font-weight:600}
-.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab{border:1px solid var(--line2);background:transparent;color:var(--ink);border-radius:6px;padding:8px 16px;min-height:44px;cursor:pointer;font:600 14px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.tab[aria-selected=true]{background:var(--field);color:var(--fieldInk);border-color:var(--field);box-shadow:0 0 18px rgb(76 201 240/.35)}
 .chartcard{padding:18px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;background:var(--c)}
-.headline{font-size:clamp(19px,2vw,23px);font-weight:600;max-width:70ch;margin-top:12px;line-height:1.4}
-.empty{padding:28px;border:1px dashed var(--line);border-radius:var(--r);color:var(--muted);text-align:center;margin-top:20px}
+.headline{font-size:clamp(20px,2.1vw,25px);font-weight:500;max-width:70ch;margin-top:14px;line-height:1.4}
+.empty{padding:28px;border:1px dashed var(--line2);border-radius:var(--r);color:var(--muted);text-align:center;margin-top:20px;font:500 14px var(--mono);letter-spacing:.04em}
 @media(max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.kpis{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="risk"><div class="wrap">
+  <p class="kicker">01 · RISK REPORT</p>
   <h2>Risk report</h2>
   <p class="headline" id="headline">Pick a farm above to see how often weather would have hurt this crop, and whether that is getting worse.</p>
   <div id="riskBody" hidden>
@@ -108,13 +130,14 @@
 .pd .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .toggle{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}.toggle input{width:22px;min-height:22px}
 .price{padding:18px}
-.price .big{font:800 clamp(36px,5vw,54px)/1 Archivo,sans-serif;color:var(--field)}
+.price .big{font:700 clamp(44px,6vw,68px)/1 "Barlow Condensed",sans-serif;color:var(--field);text-shadow:0 0 28px rgb(76 201 240/.4)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
-.stats div{background:var(--soft);border-radius:10px;padding:10px 12px}.stats b{display:block;font:700 20px Archivo,sans-serif}.stats span{font-size:13px;color:var(--muted)}
+.stats div{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.stats b{display:block;font:700 24px "Barlow Condensed",sans-serif}.stats span{font:500 12px var(--mono);color:var(--muted)}
 @media(max-width:900px){.pd{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pd .two{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="policy"><div class="wrap">
+  <p class="kicker">02 · POLICY DESIGNER</p>
   <h2>Policy designer</h2>
   <p class="lede">Design weather-index ("parametric") cover: it pays automatically when a measured weather index crosses a trigger, with no field inspection. Rootline prices it by replaying every past season of this farm (burn analysis), with an optional adjustment for the climate trend.</p>
   <div class="pd" id="pdBody" hidden>
@@ -146,15 +169,16 @@
 .checks{display:grid;gap:8px}.checks label{display:flex;gap:10px;align-items:center;font-weight:500;font-size:15px}.checks input{width:20px;min-height:20px}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700;font-size:14px;margin-bottom:6px}
 .prog{padding:16px 18px;margin-bottom:12px;border-left:4px solid var(--field)}
-.prog.after{border-left-color:var(--heat)}
+.prog.after{border-left-color:var(--red)}
 .prog h3 a{color:inherit}.prog .ag{font-size:13px;color:var(--muted);margin:2px 0 8px}
 .prog ul{margin:8px 0 0;padding-left:18px;font-size:15px}.prog li{margin:3px 0}
 .clock{padding:16px 18px;margin-bottom:14px}
 .clock table td:last-child{font-weight:700}
-.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--soft);margin-left:6px;vertical-align:middle}
+.tag{display:inline-block;font:500 11px var(--mono);letter-spacing:.05em;padding:3px 8px;border-radius:4px;border:1px solid var(--line2);color:var(--field);margin-left:8px;vertical-align:middle;text-transform:uppercase}
 @media(max-width:900px){.aid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="aid"><div class="wrap">
+  <p class="kicker">03 · AID FINDER</p>
   <h2>Aid finder</h2>
   <p class="lede">Many small and specialty farms miss coverage they qualify for. Answer a few questions to see which USDA insurance and disaster programs fit — and, after a loss, the deadlines that are already running.</p>
   <div class="aid">
@@ -179,10 +203,11 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700
 .ev{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:22px;margin-top:22px}
 .ev form{padding:18px;display:grid;gap:14px;align-content:start}
 .evOut{padding:18px}
-.evOut pre{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace;margin:12px 0}
+.evOut pre{white-space:pre-wrap;background:rgb(2 6 12/.8);border:1px solid var(--line);border-left:2px solid var(--field);border-radius:8px;padding:16px;font:13.5px/1.6 var(--mono);color:#cfe3ff;margin:12px 0}
 @media(max-width:900px){.ev{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="evidence"><div class="wrap">
+  <p class="kicker">04 · LOSS EVIDENCE</p>
   <h2>Loss evidence</h2>
   <p class="lede">After frost, a heat wave or a storm, document it. Rootline pulls the weather on and around that date at your farm and ranks it against every other year — a plain-language record to attach to an insurance claim, NAP notice or TAP application.</p>
   <div class="ev" id="evBody" hidden>
@@ -198,6 +223,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700
 @media(max-width:800px){.meth{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="method"><div class="wrap">
+  <p class="kicker">05 · METHOD</p>
   <h2>Method</h2>
   <p class="lede">Every number on this page is computed in your browser from public data, with methods you can check.</p>
   <div class="meth">
