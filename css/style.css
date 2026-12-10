@@ -4,39 +4,42 @@
    COLOUR and TYPE: deep space navy, NASA blue, signal red accent, telemetry cyan; hazard hues frost/heat/drought/wet. Barlow + Barlow Condensed + IBM Plex Mono.
    LAYOUT: sticky console bar; full-bleed map hero; numbered mission modules at 1240px. */
 :root{color-scheme:dark;
-  --bg:#04070d;--bg2:#070c16;--ink:#e8eef8;--muted:#8a9ab3;--line:rgb(140 170 220/.16);--line2:rgb(140 170 220/.28);
-  --card:rgb(12 20 36/.72);--soft:rgb(76 201 240/.07);
+  --bg:#000;--bg2:#070809;--ink:#f2f4f7;--muted:#9aa3ad;--line:rgb(255 255 255/.1);--line2:rgb(255 255 255/.2);
+  --card:rgb(255 255 255/.03);--soft:rgb(255 255 255/.05);
   --field:#4cc9f0;--fieldInk:#03111a;--wheat:#ffb547;--red:#fc3d21;--blue:#0b3d91;
   --frost:#7fb2ff;--heat:#ff6b4a;--dry:#f2b45a;--wet:#3ee0c8;
-  --r:12px;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+  --r:6px;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:76px;scroll-behavior:smooth;background:var(--bg)}
-body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,rgb(11 61 145/.35),transparent 60%),var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.02;text-wrap:balance;margin:0;font-weight:700}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Barlow,sans-serif;line-height:1.04;text-wrap:balance;margin:0;font-weight:600}
 h1{font-size:clamp(38px,5.4vw,68px);letter-spacing:.01em;text-transform:uppercase}
-h2{font-size:clamp(30px,3.4vw,44px);text-transform:uppercase;letter-spacing:.02em}
+h2{font-size:clamp(30px,3.6vw,48px);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
 h3{font-size:20px;letter-spacing:.02em}
 p{margin:0}
 a{color:var(--field)}
 .wrap{max-width:1240px;margin:0 auto}
 .band{padding:clamp(44px,6vw,88px) max(5vw,16px);border-top:1px solid var(--line);position:relative}
-.kicker{font:500 13px var(--mono);color:var(--field);letter-spacing:.08em;margin-bottom:10px;display:flex;align-items:center;gap:10px}
-.kicker::before{content:"";width:28px;height:1px;background:var(--field)}
+.kicker{font:500 12px var(--mono);color:rgb(255 255 255/.6);letter-spacing:.2em;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.kicker::before{content:"";width:28px;height:1px;background:var(--red)}
 .lede{color:var(--muted);font-size:18px;max-width:68ch;margin-top:12px}
 .small{font-size:14px;color:var(--muted)}
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .scroll,pre{overflow-x:auto}code{overflow-wrap:anywhere}
 button,select,input{font:inherit;font-size:16px;color:inherit}
-input,select{font-family:Barlow,system-ui,sans-serif;letter-spacing:0;min-height:44px;border:1px solid var(--line2);border-radius:8px;background:rgb(4 10 20/.7);padding:8px 12px;width:100%;color:var(--ink)}
-select option,select optgroup{background:#0b1220}
-input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--field);outline-offset:2px}
-.btn{min-height:46px;border:0;border-radius:8px;padding:10px 22px;background:var(--red);color:#fff;font:700 16px Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 24px rgb(252 61 33/.35)}
-.btn:hover{filter:brightness(1.1)}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2);box-shadow:none}
+input,select{font-family:Barlow,system-ui,sans-serif;letter-spacing:0;min-height:48px;border:1px solid var(--line2);border-radius:4px;background:rgb(0 0 0/.55);padding:8px 12px;width:100%;color:var(--ink)}
+select option,select optgroup{background:#111}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+input:focus{border-color:#fff}
+.btn{min-height:48px;border:2px solid #fff;border-radius:2px;padding:10px 26px;background:transparent;color:#fff;font:600 14px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;transition:background .2s,color .2s}
+.btn:hover{background:#fff;color:#000}
+.btn.launch{background:#fff;color:#000}.btn.launch:hover{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghost{border:1px solid var(--line2);letter-spacing:.1em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .btn:disabled{opacity:.5;cursor:wait}
 label{display:grid;gap:6px;font:500 13px var(--mono);letter-spacing:.04em;color:var(--muted)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 20px 50px rgb(0 0 0/.35);backdrop-filter:blur(14px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}th{font:500 12px var(--mono);color:var(--muted);letter-spacing:.05em}td.r,th.r{text-align:right}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}

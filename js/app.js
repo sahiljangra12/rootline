@@ -28,13 +28,29 @@ const EXAMPLES = [
 const cropSel = $("crop");
 cropSel.innerHTML = ["fruit", "field"].map(g => `<optgroup label="${g === "fruit" ? "Tree fruit (spring frost model)" : "Field crops, vegetables, forage"}">` +
   Object.entries(C).filter(([, c]) => c.group === g).map(([k, c]) => `<option value="${k}">${esc(c.name)}</option>`).join("") + "</optgroup>").join("");
+/* crop tiles (big tap targets) drive the hidden select */
+function pickCrop(k) {
+  cropSel.value = k; document.querySelectorAll("#cropTiles button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
+  $("st2s").textContent = C[k].name.toUpperCase(); $("st2").classList.add("done");
+}
+$("cropTiles").innerHTML = [["fruit", "ORCHARD FRUIT"], ["field", "FIELD CROPS & VEGETABLES"]].map(([g, t]) => `<p class="grp">${t}</p>` +
+  Object.entries(C).filter(([, c]) => c.group === g).map(([k, c]) => `<button type="button" data-k="${k}" aria-pressed="false">${esc(c.name)}</button>`).join("")).join("");
+$("cropTiles").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) { pickCrop(b.dataset.k); updateSteps(); } });
+function updateSteps() {
+  const ok1 = S.lat != null; $("st1").classList.toggle("done", ok1);
+  $("st1s").textContent = ok1 ? (S.field ? `LOCKED · ${f1(S.acres)} ACRES` : "LOCKED") : "WAITING";
+  $("hint1").hidden = !!S.field;
+  $("st3s").textContent = ok1 ? "READY FOR LAUNCH" : "FIND YOUR FARM FIRST";
+}
+const SEQ = () => [...$("seq").children];
+function seq(i, state) { $("seq").hidden = false; SEQ().forEach((li, j) => { li.className = j < i ? "ok" : j === i ? state : ""; }); }
 const lastYear = new Date().getFullYear() - 1;
 for (const id of ["y0", "y1"]) $(id).innerHTML = Array.from({ length: lastYear - 1960 + 1 }, (_, i) => 1960 + i).map(y => `<option>${y}</option>`).join("");
 $("y0").value = 1981; $("y1").value = lastYear;
 $("examples").innerHTML = EXAMPLES.map((e, i) => `<button type="button" class="chip" data-i="${i}">${esc(e.t)}</button>`).join("");
 $("examples").addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return; const x = EXAMPLES[+b.dataset.i];
-  if (S.field) clearField(); setPoint(x.lat, x.lon, x.t.split(" · ")[0]); cropSel.value = x.crop; $("bloom").value = ""; analyse();
+  if (S.field) clearField(); setPoint(x.lat, x.lon, x.t.split(" · ")[0]); pickCrop(x.crop); $("bloom").value = ""; analyse();
 });
 
 /* ---------- map ---------- */
@@ -61,6 +77,7 @@ function setPoint(lat, lon, label, o) {
   $("place").value = S.label; $("coords").textContent = `${S.lat.toFixed(4)}°, ${S.lon.toFixed(4)}°`;
   $("hudTR").innerHTML = `TARGET ACQUIRED<br>${esc(S.label.toUpperCase())}`;
   $("hudBR").textContent = `LAT ${S.lat.toFixed(4)} · LON ${S.lon.toFixed(4)}`;
+  if (typeof updateSteps === "function" && $("st1s")) updateSteps();
   if (!map) return;
   const icon = L.divIcon({ className: "", html: '<div class="reticle"></div>', iconSize: [0, 0] });
   if (marker) marker.setLatLng([S.lat, S.lon]);
@@ -114,7 +131,7 @@ function showField(pts, fly) {
   const ac = geodesicAcres(pts); S.field = pts; S.acres = ac;
   $("fieldInfo").hidden = false;
   $("fieldTxt").innerHTML = `<b>Your field:</b> <span class="num">${f1(ac)} acres</span> · ${pts.length} corners`;
-  $("pAc").value = Math.max(1, Math.round(ac));
+  $("pAc").value = Math.max(1, Math.round(ac)); updateSteps();
   if (fly) map.flyToBounds(fieldLayer.getBounds(), { padding: [60, 60], duration: reduced ? 0 : 1.2 });
 }
 function finishField() {
@@ -122,9 +139,9 @@ function finishField() {
   const pts = draft.slice(); setMode("pin"); showField(pts, false);
   const [la, lo] = centroid(pts); setPoint(la, lo, S.label && !S.label.startsWith("Pinned") ? S.label : "", { fly: false }); if (!S.label || S.label.startsWith("Pinned")) nameSpot();
   store.set("field", pts);
-  msg(`Field saved: ${f1(S.acres)} acres. Pick your crop and press Check my farm.`);
+  msg(`Field saved: ${f1(S.acres)} acres. Choose your crop, then press Launch analysis.`);
 }
-function clearField() { if (fieldLayer) map.removeLayer(fieldLayer); fieldLayer = null; S.field = null; S.acres = null; $("fieldInfo").hidden = true; store.set("field", null); msg("Field outline removed."); }
+function clearField() { if (fieldLayer) map.removeLayer(fieldLayer); fieldLayer = null; S.field = null; S.acres = null; $("fieldInfo").hidden = true; store.set("field", null); updateSteps(); msg("Field outline removed."); }
 document.querySelectorAll(".mtool").forEach(b => b.addEventListener("click", () => {
   const m = b.dataset.mode;
   if (m === "locate") {
@@ -190,20 +207,23 @@ async function analyse() {
   if (y1 - y0 < 9) { msg("Use at least 10 years."); return; }
   const md = parseMD($("bloom").value); if ($("bloom").value.trim() && md == null) { msg("Write the date as month-day, e.g. 04-25."); return; }
   S.userBloom = c.group === "fruit" ? md : null; S.scale = 1; S.off = Math.max(0, Math.min(10, +$("off").value || 0)); S.plant = c.group === "field" ? (md ?? c.plantDOY) : null;
-  $("go").disabled = true;
+  $("go").disabled = true; let stage = 0;
   try {
+    seq(0, "run"); await new Promise(r => setTimeout(r, 350)); stage = 1; seq(1, "run");
     msg("Contacting the weather archive…", 3);
     S.D = await getWeather(S.lat, S.lon, y0);
+    stage = 2; seq(2, "run");
     S.years = RL.completeYears(S.D).filter(y => y >= y0 && y <= y1);
     if (S.userBloom != null) S.scale = RL.calibrate(S.D, S.years, c, S.userBloom);
     msg(`Modelling ${S.years.length} seasons…`, 98);
     await new Promise(r => setTimeout(r, 30));
-    renderRisk(); setupPolicy(); setupEvidence();
-    msg(`${S.label}: ${S.years.length} seasons analysed (${S.years[0]}–${S.years.at(-1)}), grid elevation ${f0(S.D.elev * 3.281)} ft.`);
+    renderRisk(); stage = 3; seq(3, "run"); await new Promise(r => setTimeout(r, 60));
+    setupPolicy(); setupEvidence(); seq(5, "ok"); $("st3s").textContent = "MISSION COMPLETE";
+    msg(`${S.years.length} seasons analysed (${S.years[0]}–${S.years.at(-1)}). Scroll down for your report.`);
     store.set("last", { lat: S.lat, lon: S.lon, label: S.label, crop: S.crop, bloom: $("bloom").value, off: $("off").value });
     if (mode !== "draw") document.getElementById("risk").scrollIntoView();
   } catch (err) {
-    msg("Couldn't load weather: " + err.message + ". If you opened this page inside a preview that blocks outside data, open it on its own site.");
+    seq(stage, "err"); msg("Couldn't load weather: " + err.message + ".");
   } finally { $("go").disabled = false; }
 }
 
@@ -269,6 +289,14 @@ function renderRisk() {
     : `Good news: for ${esc(c.name.toLowerCase())} at ${esc(S.label)}, none of these weather dangers hit hard in the last ${n} years.`;
   h += worsening.length ? ` <b>${worsening.map(p => p.name).join(" and ")}</b> ${worsening.length > 1 ? "are" : "is"} getting worse here.` : " None of them is clearly getting worse.";
   $("headline").innerHTML = h;
+  /* mission summary: chance that at least one danger hits hard in a given year (from the actual record) */
+  const anyBad = S.years.filter((y, i) => P.some(p => p.dir === "below" ? p.vals[i] < p.bad : p.vals[i] >= p.bad)).length, pct = Math.round(100 * anyBad / n);
+  $("mission").hidden = false; $("gPct").textContent = pct + "%";
+  $("gArc").setAttribute("stroke", pct >= 40 ? "#ff6b4a" : pct >= 20 ? "#ffb547" : "#5be39a");
+  requestAnimationFrame(() => $("gArc").setAttribute("stroke-dasharray", `${(527.8 * pct / 100).toFixed(1)} 528`));
+  $("mStats").innerHTML = [["Farm", S.label], ["Crop", c.name], ["Field", S.field ? f1(S.acres) + " acres" : "Pin location"], ["Years checked", `${S.years[0]}–${S.years.at(-1)}`],
+    ["Biggest danger", top.nBad ? top.name : "None"], ["Getting worse", worsening.length ? worsening.map(p => p.name).join(", ") : "Nothing clear"]]
+    .map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("");
   $("riskNote").textContent = c.group === "fruit"
     ? `How we judge frost: buds wake up faster in a warm spring, so an early warm spell followed by a freeze counts as dangerous. Usual full bloom here: about ${dLabel(Math.round(RL.quantile(S.years.map(y => RL.estimateBloomDOY(S.D, y, c, S.scale) ?? 181), 0.5)))}` +
       (S.userBloom != null ? ` (set from your bloom date, ${dLabel(S.userBloom)}).` : ". If your trees usually bloom on another date, add it under More options.") + (S.off ? ` Your orchard is set ${S.off} °F colder than the area on frosty nights.` : "") +
@@ -435,6 +463,10 @@ Prepared with Rootline on ${todayStr()}. Reanalysis is a modelled grid value; pa
   $("evCopy").onclick = async () => { try { await navigator.clipboard.writeText(txt); $("evCopy").textContent = "Copied"; } catch (e) { $("evCopy").textContent = "Select the text above to copy"; } };
 });
 
+/* ---------- header goes solid after the hero ---------- */
+const topEl = document.querySelector(".top"), onScroll = () => topEl.classList.toggle("solid", scrollY > 60);
+addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
 /* ---------- mission clock ---------- */
 const tick = () => { const d = new Date(); $("utc").textContent = d.toISOString().slice(11, 19) + " UTC"; };
 tick(); setInterval(tick, 1000);
@@ -442,5 +474,6 @@ tick(); setInterval(tick, 1000);
 /* ---------- restore last farm ---------- */
 try { const fp = store.get("field"); if (map && Array.isArray(fp) && fp.length >= 3) showField(fp, false); } catch (e) {}
 const last = store.get("last");
-if (last && isFinite(last.lat)) { setPoint(last.lat, last.lon, last.label); if (C[last.crop]) cropSel.value = last.crop; $("bloom").value = last.bloom || ""; $("off").value = last.off || 0; msg("Last farm restored — press Analyse to run it again."); }
+if (last && isFinite(last.lat)) { setPoint(last.lat, last.lon, last.label); if (C[last.crop]) pickCrop(last.crop); $("bloom").value = last.bloom || ""; $("off").value = last.off || 0; msg("Last farm restored. Press Launch analysis to run it again."); }
+updateSteps(); if (!last || !C[last.crop]) pickCrop(cropSel.value || "apple");
 }

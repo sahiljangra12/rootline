@@ -12,25 +12,27 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6a41'/%3E%3Cpath d='M5 22c6-3 16-3 22 0M5 17c6-3 16-3 22 0M16 6v8' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
 
 <style>
-.top{position:sticky;top:0;z-index:1000;background:rgb(4 7 13/.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);flex-wrap:wrap;max-width:none}
-.brand{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none}
-.brand b{font:700 24px "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase}
-.brand small{display:block;font:500 11px var(--mono);color:var(--muted);letter-spacing:.08em}
-.top nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
-.top nav a{color:var(--ink);text-decoration:none;font:600 14px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:10px 12px;border-radius:6px}
-.top nav a:hover{background:var(--soft);color:var(--field)}
-.live{display:flex;align-items:center;gap:8px;font:500 12px var(--mono);color:var(--muted);letter-spacing:.04em}
-.live i{width:8px;height:8px;border-radius:50%;background:#35e07a;box-shadow:0 0 10px #35e07a;animation:blink 2.4s infinite}
+.top{position:fixed;left:0;right:0;top:0;z-index:1000;background:linear-gradient(180deg,rgb(0 0 0/.7),rgb(0 0 0/0));transition:background .3s}
+.top.solid{background:rgb(0 0 0/.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:18px;padding:14px max(5vw,16px);flex-wrap:wrap;max-width:none}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.brand b{font:600 22px Barlow,sans-serif;letter-spacing:.32em;text-transform:uppercase}
+.brand small{display:block;font:500 10px var(--mono);color:rgb(255 255 255/.55);letter-spacing:.2em}
+.top nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.top nav a{color:#fff;text-decoration:none;font:600 13px Barlow,sans-serif;letter-spacing:.16em;text-transform:uppercase;padding:10px 12px;position:relative}
+.top nav a::after{content:"";position:absolute;left:12px;right:12px;bottom:4px;height:1px;background:#fff;transform:scaleX(0);transition:transform .25s}
+.top nav a:hover::after{transform:scaleX(1)}
+.live{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);color:rgb(255 255 255/.6);letter-spacing:.12em}
+.live i{width:7px;height:7px;border-radius:50%;background:#35e07a;box-shadow:0 0 8px #35e07a;animation:blink 2.4s infinite}
 @keyframes blink{50%{opacity:.35}}
 @media(max-width:1380px){.live{display:none}}
-@media(max-width:720px){.top nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}.top nav a{flex:none}}
+@media(max-width:720px){.top .wrap{gap:4px;padding:10px 12px}.top nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}.top nav a{flex:none;font-size:12px;letter-spacing:.1em}}
 </style>
 <header class="top"><div class="wrap">
   <a class="brand" href="#"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#0b3d91"/><ellipse cx="20" cy="20" rx="19" ry="7" fill="none" stroke="#fc3d21" stroke-width="2.2" transform="rotate(-24 20 20)"/><path d="M9 25c6-3 16-3 22 0M10 20c6-3 15-3 20 0M20 9v8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span><b>Rootline</b><small>FARM CLIMATE OBSERVATORY</small></span></a>
@@ -39,48 +41,70 @@
 </div></header>
 
 <style>
-.hero{position:relative;min-height:min(92vh,880px);display:grid;align-items:center;padding:clamp(24px,4vw,56px) max(5vw,16px);overflow:hidden;border-bottom:1px solid var(--line)}
-#map{position:absolute;inset:0;z-index:0;background:#02050a}
-.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgb(4 7 13/.94) 0%,rgb(4 7 13/.72) 34%,rgb(4 7 13/.08) 62%,rgb(4 7 13/.25) 100%),linear-gradient(0deg,var(--bg) 0%,transparent 18%)}
-.hero .wrap{position:relative;z-index:2;width:100%;pointer-events:none}
-.panel{pointer-events:auto;max-width:560px;padding:clamp(18px,2.4vw,30px);border:1px solid var(--line2);border-radius:14px;background:rgb(6 12 24/.62);backdrop-filter:blur(16px);box-shadow:0 30px 80px rgb(0 0 0/.55)}
-.panel h1{font-size:clamp(34px,3.9vw,54px)}.panel h1 span{color:var(--field);text-shadow:0 0 30px rgb(76 201 240/.35)}
-.hud{position:absolute;z-index:2;font:500 12px var(--mono);color:rgb(200 220 255/.8);letter-spacing:.06em;pointer-events:none;text-shadow:0 1px 3px #000}
-.hud.tr{top:18px;right:max(5vw,16px);text-align:right}.hud.br{bottom:26px;right:max(5vw,16px);text-align:right}
-.finder{display:grid;gap:14px;margin-top:20px}
-.finder .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.sugg{position:relative}.sugg ul{position:absolute;z-index:1200;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:#0b1424;border:1px solid var(--line2);border-radius:10px;box-shadow:0 20px 40px rgb(0 0 0/.5)}
-.sugg li button{width:100%;text-align:left;background:none;border:0;padding:10px;border-radius:8px;cursor:pointer;min-height:44px}.sugg li button:hover{background:var(--soft)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--line2);background:rgb(76 201 240/.06);color:var(--ink);border-radius:999px;padding:7px 13px;min-height:38px;cursor:pointer;font:500 13px Barlow,sans-serif;letter-spacing:.02em}
-.chip:hover{border-color:var(--field);color:var(--field)}
-.steps{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:16px 0 0;padding:0}.steps li{display:flex;align-items:center;gap:8px;font:600 14px Barlow,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:6px 12px 6px 6px;border:1px solid var(--line2);border-radius:999px}.steps b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:13px}
-.status{font:500 13px var(--mono);color:var(--muted);min-height:22px}
-.bar{height:3px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--field),#fff);box-shadow:0 0 12px var(--field);transition:width .2s}
-.adv{font-size:14px}.adv summary{cursor:pointer;color:var(--muted);padding:6px 0;font:500 13px var(--mono)}
-.reticle{width:64px;height:64px;margin:-32px 0 0 -32px;border:1.5px solid var(--red);border-radius:50%;box-shadow:0 0 18px rgb(252 61 33/.6);animation:pulse 2s infinite;background:radial-gradient(circle,var(--red) 0 3px,transparent 4px)}
-.reticle::before,.reticle::after{content:"";position:absolute;background:var(--red)}
-.reticle::before{left:50%;top:-10px;bottom:-10px;width:1px}.reticle::after{top:50%;left:-10px;right:-10px;height:1px}
-.mtools{position:absolute;z-index:3;top:70px;right:max(5vw,16px);display:flex;flex-direction:column;gap:8px}
-.mtool{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line2);background:rgb(6 12 24/.78);backdrop-filter:blur(10px);color:var(--ink);font:600 14px Barlow,sans-serif;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;box-shadow:0 10px 30px rgb(0 0 0/.4)}
-.mtool:hover{border-color:var(--field);color:var(--field)}
-.mtool[aria-pressed=true]{background:var(--field);color:var(--fieldInk);border-color:var(--field);box-shadow:0 0 20px rgb(76 201 240/.4)}
-.drawbar{position:absolute;z-index:3;left:50%;bottom:28px;transform:translateX(-10%);display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 8px 8px 16px;border-radius:12px;border:1px solid var(--field);background:rgb(6 12 24/.88);backdrop-filter:blur(10px);box-shadow:0 0 30px rgb(76 201 240/.25)}
-.drawbar span{font:500 13px var(--mono);color:var(--field);letter-spacing:.04em}
-.drawbar .btn{min-height:40px;padding:6px 14px;font-size:14px}
-#map.drawing{cursor:crosshair}#map.drawing .leaflet-interactive{cursor:pointer}
-.fieldinfo{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 12px;border:1px solid var(--field);border-radius:8px;background:rgb(76 201 240/.08);font-size:15px}
-.linkbtn{background:none;border:0;color:var(--field);text-decoration:underline;cursor:pointer;padding:6px 2px;font:inherit;font-size:14px}
-.hint{margin-top:-6px}
-@keyframes pulse{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.25);opacity:.55}}
-.leaflet-container{font:12px Barlow,sans-serif}.leaflet-control-attribution{background:rgb(4 7 13/.7)!important;color:#9fb0c8!important}.leaflet-control-attribution a{color:#cfe!important}
-.leaflet-bar a{background:#0b1424!important;color:#e8eef8!important;border-color:var(--line2)!important}
-@media(max-width:860px){.mtools{top:10px;left:10px;right:10px;flex-direction:row;flex-wrap:nowrap;justify-content:center;gap:6px}.mtool{min-height:40px;padding:6px 9px;font-size:11.5px;gap:5px;white-space:nowrap}.mtool svg{width:15px;height:15px}.hud.tr{display:none}.drawbar{left:12px;right:12px;transform:none;bottom:auto;top:60px;justify-content:center;padding:8px}.drawbar span{width:100%;text-align:center}
-.hero{min-height:auto;align-items:end;padding-top:46vh}.hero::after{background:linear-gradient(0deg,var(--bg) 30%,rgb(4 7 13/.55) 60%,transparent 85%)}.hud.br{display:none}}
-@media(max-width:480px){.finder .row{grid-template-columns:minmax(0,1fr)}}
+.hero{position:relative;min-height:100vh;display:grid;align-items:end;padding:110px max(5vw,16px) 48px;overflow:hidden}
+#map{position:absolute;inset:0;z-index:0;background:#000}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgb(0 0 0/.92) 0%,rgb(0 0 0/.7) 30%,rgb(0 0 0/0) 58%),linear-gradient(0deg,#000 0%,rgb(0 0 0/0) 22%),linear-gradient(180deg,rgb(0 0 0/.55) 0%,rgb(0 0 0/0) 18%)}
+.hero .wrap{position:relative;z-index:2;width:100%;pointer-events:none;max-width:1360px}
+.htitle{pointer-events:none;max-width:620px;margin-bottom:26px}
+.htitle .eyebrow{font:500 13px var(--mono);letter-spacing:.22em;color:rgb(255 255 255/.7)}
+.htitle h1{margin-top:12px;font-weight:600;letter-spacing:.04em;font-size:clamp(40px,5.6vw,80px);line-height:.98}
+.htitle p{margin-top:16px;font-size:18px;color:rgb(255 255 255/.78);max-width:52ch}
+.console{pointer-events:auto;max-width:500px;border:1px solid rgb(255 255 255/.14);border-radius:6px;background:rgb(0 0 0/.62);backdrop-filter:blur(18px)}
+.step{padding:16px 20px;border-top:1px solid rgb(255 255 255/.1)}.step:first-child{border-top:0}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sh b{font:500 12px var(--mono);letter-spacing:.1em;color:rgb(255 255 255/.55)}
+.sh span{font:600 15px Barlow,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.sh i{margin-left:auto;font-style:normal;font:500 12px var(--mono);letter-spacing:.08em;color:rgb(255 255 255/.35)}
+.step.done .sh i{color:#35e07a}.step.done .sh b{color:#35e07a}
+.sugg{position:relative}.sugg ul{position:absolute;z-index:1200;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:#0a0a0a;border:1px solid rgb(255 255 255/.18);border-radius:6px;box-shadow:0 20px 40px rgb(0 0 0/.6)}
+.sugg li button{width:100%;text-align:left;background:none;border:0;padding:12px;border-radius:4px;cursor:pointer;min-height:44px}.sugg li button:hover{background:rgb(255 255 255/.08)}
+.hint{font-size:14px;color:rgb(255 255 255/.6);margin-top:10px}
+.crops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.crops button{min-height:48px;border:1px solid rgb(255 255 255/.16);background:rgb(255 255 255/.03);color:var(--ink);border-radius:4px;cursor:pointer;font:500 14px Barlow,sans-serif;letter-spacing:.03em;padding:6px 8px;text-align:center;line-height:1.15}
+.crops button:hover{border-color:rgb(255 255 255/.5)}
+.crops button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff;font-weight:700}
+.crops .grp{grid-column:1/-1;font:500 11px var(--mono);letter-spacing:.14em;color:rgb(255 255 255/.5);margin-top:6px}
+.crops .grp:first-child{margin-top:0}
+.launchrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.adv{font-size:14px;margin-top:12px}.adv summary{cursor:pointer;color:rgb(255 255 255/.6);padding:6px 0;font:500 12px var(--mono);letter-spacing:.08em}
+.adv .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.examples{margin-top:12px}.examples summary{cursor:pointer;color:rgb(255 255 255/.6);font:500 12px var(--mono);letter-spacing:.08em;padding:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{border:1px solid rgb(255 255 255/.16);background:transparent;color:var(--ink);border-radius:4px;padding:7px 11px;min-height:38px;cursor:pointer;font:500 13px Barlow,sans-serif}
+.chip:hover{border-color:#fff}
+.seq{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px;font:500 12.5px var(--mono);letter-spacing:.06em;color:rgb(255 255 255/.4)}
+.seq li{display:flex;gap:10px;align-items:center}.seq li::before{content:"○";width:14px;text-align:center}
+.seq li.run{color:#fff}.seq li.run::before{content:"◌";animation:spin 1s linear infinite;display:inline-block}
+.seq li.ok{color:#35e07a}.seq li.ok::before{content:"●"}.seq li.err{color:#ff8a72}.seq li.err::before{content:"✕"}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status{font:500 12.5px var(--mono);color:rgb(255 255 255/.6);min-height:20px;margin-top:10px;letter-spacing:.02em}
+.bar{height:2px;background:rgb(255 255 255/.12);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+.hud{position:absolute;z-index:2;font:500 11.5px var(--mono);color:rgb(255 255 255/.75);letter-spacing:.12em;pointer-events:none;text-shadow:0 1px 3px #000}
+.hud.tr{top:84px;right:max(5vw,16px);text-align:right}.hud.br{bottom:22px;right:max(5vw,16px);text-align:right}
+.mtools{position:absolute;z-index:3;top:136px;right:max(5vw,16px);display:flex;flex-direction:column;gap:8px}
+.mtool{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 16px;border-radius:4px;border:1px solid rgb(255 255 255/.25);background:rgb(0 0 0/.6);backdrop-filter:blur(10px);color:#fff;font:600 13px Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.mtool:hover{border-color:#fff}
+.mtool[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.drawbar{position:absolute;z-index:3;left:58%;bottom:56px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 8px 8px 16px;border-radius:4px;border:1px solid rgb(255 255 255/.3);background:rgb(0 0 0/.8);backdrop-filter:blur(10px)}
+.drawbar span{font:500 12px var(--mono);color:#fff;letter-spacing:.1em;text-transform:uppercase}
+.drawbar .btn{min-height:40px;padding:6px 14px;font-size:13px}
+#map.drawing{cursor:crosshair}
+.fieldinfo{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 12px;margin-top:10px;border:1px solid rgb(255 255 255/.25);border-radius:4px;background:rgb(255 255 255/.05);font-size:15px}
+.linkbtn{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;padding:6px 2px;font:inherit;font-size:14px}
+.reticle{width:56px;height:56px;margin:-28px 0 0 -28px;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgb(0 0 0/.4),0 0 16px rgb(255 255 255/.4);background:radial-gradient(circle,var(--red) 0 3px,transparent 4px);animation:pulse 2.2s infinite}
+.reticle::before,.reticle::after{content:"";position:absolute;background:#fff}
+.reticle::before{left:50%;top:-12px;bottom:-12px;width:1px}.reticle::after{top:50%;left:-12px;right:-12px;height:1px}
+@keyframes pulse{0%{transform:scale(.9)}50%{transform:scale(1.08)}100%{transform:scale(.9)}}
+.leaflet-container{font:12px Barlow,sans-serif;background:#000}.leaflet-control-attribution{background:rgb(0 0 0/.6)!important;color:#aaa!important}.leaflet-control-attribution a{color:#ddd!important}
+.leaflet-bar a{background:rgb(0 0 0/.7)!important;color:#fff!important;border-color:rgb(255 255 255/.25)!important}
+@media(max-width:900px){.hero{min-height:auto;padding-top:52vh;align-items:end}.hero::after{background:linear-gradient(0deg,#000 38%,rgb(0 0 0/.5) 62%,rgb(0 0 0/0) 85%)}
+  .hud{display:none}.mtools{top:112px;left:10px;right:10px;flex-direction:row;justify-content:center;gap:6px}.mtool{min-height:42px;padding:6px 10px;font-size:11px;letter-spacing:.08em;gap:6px;white-space:nowrap}.mtool svg{width:15px;height:15px}
+  .drawbar{left:10px;right:10px;transform:none;bottom:auto;top:164px;justify-content:center}.drawbar span{width:100%;text-align:center}.console{max-width:none}}
+@media(max-width:420px){.crops{grid-template-columns:repeat(2,minmax(0,1fr))}.adv .row{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="hero">
-  <div id="map" role="application" aria-label="Satellite map: click to choose the farm location"></div>
-  <div class="hud tr" id="hudTR">EARTH OBSERVATION · CONUS<br>CLICK MAP TO ACQUIRE TARGET</div>
+<section class="hero" aria-label="Find your farm">
+  <div id="map" role="application" aria-label="Satellite map: tap to place your farm pin"></div>
+  <div class="hud tr" id="hudTR">EARTH OBSERVATION · CONUS<br>TAP MAP TO ACQUIRE TARGET</div>
+  <div class="hud br" id="hudBR">LAT --.---- · LON ---.----</div>
   <div class="mtools" role="toolbar" aria-label="Map tools">
     <button type="button" class="mtool" data-mode="pin" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.6" fill="currentColor"/></svg>Drop pin</button>
     <button type="button" class="mtool" data-mode="draw" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 8 5l10 3 2 10z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="4" cy="18" r="2" fill="currentColor"/><circle cx="8" cy="5" r="2" fill="currentColor"/><circle cx="18" cy="8" r="2" fill="currentColor"/><circle cx="20" cy="18" r="2" fill="currentColor"/></svg>Draw my field</button>
@@ -92,48 +116,65 @@
     <button type="button" class="btn ghost" id="mCancel">Cancel</button>
     <button type="button" class="btn" id="mFinish" disabled>Done</button>
   </div>
-  <div class="hud br" id="hudBR">LAT --.---- · LON ---.----</div>
-  <div class="wrap"><div class="panel">
-    <p class="kicker">MISSION · PROTECT EVERY AMERICAN ACRE</p>
-    <h1>How risky is the weather <span>for your farm?</span></h1>
-    <p class="lede" style="font-size:17px">Free. No sign-up. We look back at 45 years of real weather at your exact farm and tell you, in plain words, how often frost, drought, heat or heavy rain hurt your crop, and where to get help.</p>
-    <ol class="steps"><li><b>1</b>Find your farm</li><li><b>2</b>Pick your crop</li><li><b>3</b>Get your report</li></ol>
-    <form class="finder" id="finder" autocomplete="off">
-      <div class="sugg"><label for="place">Where is your farm?<input id="place" placeholder="Type a town or ZIP code, or tap the map" aria-describedby="coords"></label><ul id="sugg" hidden></ul></div>
-      <div class="fieldinfo" id="fieldInfo" hidden><span id="fieldTxt"></span><span><button type="button" class="linkbtn" id="fEdit">Edit outline</button> · <button type="button" class="linkbtn" id="fClear">Remove</button></span></div>
-      <p class="small hint">Tip: use <b>Draw my field</b> on the map to outline your exact field, or drag the red pin onto it.</p>
-      <label for="crop">What do you grow?<select id="crop"></select></label>
-      <details class="adv"><summary>More options (dates, years, orchard setting)</summary>
-        <label for="bloom" style="margin-top:8px">Usual bloom date (orchards) or planting date (field crops)<input id="bloom" type="text" placeholder="e.g. 04-25 for April 25" inputmode="numeric" aria-describedby="bloomHelp"></label>
-        <p class="small" id="bloomHelp">Optional. Leave blank and we estimate it from the weather.</p>
-        <div class="row" style="margin-top:10px"><label for="y0">From year<select id="y0"></select></label><label for="y1">To year<select id="y1"></select></label></div>
-        <label for="off" style="margin-top:10px">My orchard is colder than the area on frosty nights by (°F)<input id="off" type="number" min="0" max="10" step="0.5" value="0" aria-describedby="offHelp"></label>
-        <p class="small" id="offHelp">Low spots and valley floors get colder than the surrounding area. Use 3–5 if frost settles in your orchard, 0 if it sits on a slope.</p>
-      </details>
-      <p class="small" style="margin-top:2px">Or try an example:</p>
-      <div class="chips" aria-label="Example farms" id="examples"></div>
-      <div><button class="btn" id="go" type="submit">Check my farm</button> <span class="small num" id="coords"></span></div>
-      <div class="status" role="status" aria-live="polite"><span id="msg">Start by finding your farm.</span><div class="bar" id="bar" hidden><i></i></div></div>
+  <div class="wrap">
+    <div class="htitle">
+      <p class="eyebrow">ROOTLINE · FARM CLIMATE OBSERVATORY</p>
+      <h1>Know your weather risk</h1>
+      <p>45 years of real weather at your exact field, turned into plain answers in about ten seconds. Free, no sign-up.</p>
+    </div>
+    <form class="console" id="finder" autocomplete="off">
+      <div class="step" id="st1">
+        <div class="sh"><b>01</b><span>Locate your farm</span><i id="st1s">WAITING</i></div>
+        <div class="sugg"><label for="place" class="sr">Town, ZIP or county</label><input id="place" placeholder="Type a town or ZIP code" aria-describedby="coords"><ul id="sugg" hidden></ul></div>
+        <div class="fieldinfo" id="fieldInfo" hidden><span id="fieldTxt"></span><span><button type="button" class="linkbtn" id="fEdit">Edit outline</button> · <button type="button" class="linkbtn" id="fClear">Remove</button></span></div>
+        <p class="hint" id="hint1">Then tap the map to drop your pin, or use <b>Draw my field</b> to outline it.</p>
+      </div>
+      <div class="step" id="st2">
+        <div class="sh"><b>02</b><span>Choose your crop</span><i id="st2s">APPLES</i></div>
+        <div class="crops" id="cropTiles" role="group" aria-label="Crop"></div>
+        <select id="crop" hidden aria-hidden="true" tabindex="-1"></select>
+      </div>
+      <div class="step" id="st3">
+        <div class="sh"><b>03</b><span>Launch analysis</span><i id="st3s">READY WHEN YOU ARE</i></div>
+        <div class="launchrow"><button class="btn launch" id="go" type="submit">Launch analysis</button><span class="small num" id="coords"></span></div>
+        <ol class="seq" id="seq" hidden><li>Target locked</li><li>Downloading 45 years of weather</li><li>Modelling frost, drought, heat, rain</li><li>Pricing weather insurance</li><li>Report ready</li></ol>
+        <div class="status" role="status" aria-live="polite"><span id="msg">Start by finding your farm.</span><div class="bar" id="bar" hidden><i></i></div></div>
+        <details class="adv"><summary>MORE OPTIONS</summary>
+          <label for="bloom" style="margin-top:8px">Usual bloom date (orchards) or planting date (field crops)<input id="bloom" type="text" placeholder="e.g. 04-25 for April 25" inputmode="numeric" aria-describedby="bloomHelp"></label>
+          <p class="small" id="bloomHelp">Optional. Leave blank and we estimate it from the weather.</p>
+          <div class="row" style="margin-top:10px"><label for="y0">From year<select id="y0"></select></label><label for="y1">To year<select id="y1"></select></label></div>
+          <label for="off" style="margin-top:10px">My orchard is colder than the area on frosty nights by (°F)<input id="off" type="number" min="0" max="10" step="0.5" value="0" aria-describedby="offHelp"></label>
+          <p class="small" id="offHelp">Low spots and valley floors get colder. Use 3–5 if frost settles in your orchard, 0 if it sits on a slope.</p>
+        </details>
+        <details class="examples"><summary>TRY AN EXAMPLE FARM</summary><div class="chips" aria-label="Example farms" id="examples"></div></details>
+      </div>
     </form>
-  </div></div>
+  </div>
 </section>
 
 <style>
+.mission{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;margin:26px 0 8px;padding:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.gauge{position:relative;width:clamp(170px,20vw,220px);aspect-ratio:1}.gauge svg{width:100%;height:100%}
+#gArc{transition:stroke-dasharray 1.4s cubic-bezier(.2,.8,.2,1)}
+.gnum{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.gnum b{font:600 clamp(40px,5vw,56px)/1 Barlow,sans-serif}.gnum span{font:500 11px var(--mono);letter-spacing:.1em;color:var(--muted);max-width:14ch;margin:6px auto 0;text-transform:uppercase}
+.mstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px;margin:0}
+.mstats div{border-left:1px solid var(--line2);padding-left:14px}.mstats dt{font:500 11px var(--mono);letter-spacing:.14em;color:var(--muted);text-transform:uppercase}.mstats dd{margin:6px 0 0;font:600 22px Barlow,sans-serif;letter-spacing:.02em}
+@media(max-width:760px){.mission{grid-template-columns:minmax(0,1fr);justify-items:center}.mstats{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:24px}
-.kpi{padding:18px 18px 14px;border-top:2px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 45%),var(--card)}
+.kpi{padding:20px 20px 16px;border-top:2px solid var(--c);background:var(--card)}
 .kpi h3{font:600 18px Barlow,sans-serif;color:var(--ink);letter-spacing:.02em}
 .kh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .lvl{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px;white-space:nowrap}
 .lvl-High{background:rgb(252 61 33/.18);color:#ff8a72;border:1px solid rgb(252 61 33/.5)}.lvl-Medium{background:rgb(255 181 71/.14);color:var(--wheat);border:1px solid rgb(255 181 71/.45)}.lvl-Low{background:rgb(53 224 122/.12);color:#5be39a;border:1px solid rgb(53 224 122/.4)}
 .kpi .trend{font:600 14px Barlow,sans-serif;margin-top:10px;color:var(--muted)}.kpi .trend.up{color:#ff8a72}.kpi .trend.down{color:#5be39a}
 .kpi .tip{font-size:14px;color:var(--muted);margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.kpi .tip b{color:var(--ink)}
-.kpi .big{font:700 clamp(28px,2.8vw,38px)/1.05 "Barlow Condensed",sans-serif;margin:12px 0 6px;color:var(--c);text-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
+.kpi .big{font:700 clamp(28px,2.8vw,38px)/1.05 "Barlow Condensed",sans-serif;margin:12px 0 6px;color:var(--c)}
 .kpi p{font-size:14px}
 .kpi .spark{height:54px;margin-top:10px}
 .kpi .spark svg{width:100%;height:100%}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:28px 0 10px}
-.tab{border:1px solid var(--line2);background:transparent;color:var(--ink);border-radius:6px;padding:8px 16px;min-height:44px;cursor:pointer;font:600 14px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase}
-.tab[aria-selected=true]{background:var(--field);color:var(--fieldInk);border-color:var(--field);box-shadow:0 0 18px rgb(76 201 240/.35)}
+.tab{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);border-radius:0;padding:8px 14px;min-height:46px;cursor:pointer;font:600 13px Barlow,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.tab[aria-selected=true]{color:#fff;border-bottom-color:#fff}
 .chartcard{padding:18px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;background:var(--c)}
@@ -145,6 +186,11 @@
 <section class="band" id="risk"><div class="wrap">
   <p class="kicker">01 · YOUR RISK</p>
   <h2>Your weather risk</h2>
+  <div class="mission" id="mission" hidden>
+    <div class="gauge"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="84" fill="none" stroke="rgb(255 255 255/.1)" stroke-width="10"/><circle id="gArc" cx="100" cy="100" r="84" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 528" transform="rotate(-90 100 100)"/></svg>
+      <div class="gnum"><b id="gPct">--</b><span>chance of a bad-weather year</span></div></div>
+    <dl class="mstats" id="mStats"></dl>
+  </div>
   <p class="headline" id="headline">Find your farm above. We'll show how often bad weather hit your crop, and whether it's getting worse.</p>
   <div id="riskBody" hidden>
     <div class="kpis" id="kpis"></div>
@@ -161,7 +207,7 @@
 .pd .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .toggle{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}.toggle input{width:22px;min-height:22px}
 .price{padding:18px}
-.price .big{font:700 clamp(44px,6vw,68px)/1 "Barlow Condensed",sans-serif;color:var(--field);text-shadow:0 0 28px rgb(76 201 240/.4)}
+.price .big{font:600 clamp(48px,6vw,76px)/1 Barlow,sans-serif;color:#fff}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));cursor:help;gap:10px;margin:14px 0}
 .stats div{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.stats b{display:block;font:700 24px "Barlow Condensed",sans-serif}.stats span{font:500 12px var(--mono);color:var(--muted)}
 @media(max-width:900px){.pd{grid-template-columns:minmax(0,1fr)}}
@@ -289,9 +335,9 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 </div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/crops.js?v=8"></script>
-<script src="js/programs.js?v=8"></script>
-<script src="js/engine.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/crops.js?v=10"></script>
+<script src="js/programs.js?v=10"></script>
+<script src="js/engine.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
 </body>
 </html>
