@@ -100,7 +100,7 @@ function setPoint(lat, lon, label, o) {
 /* fly so the target sits in the open part of the map, clear of the console panel */
 function flyBeside(ll, z) {
   const full = document.querySelector(".hero").classList.contains("full"), wide = innerWidth > 900, sz = map.getSize();
-  const off = full ? [0, 0] : wide ? [sz.x * 0.2, 0] : [0, -sz.y * 0.2];
+  const off = [0, 0]; void full; void wide; void sz;
   map.flyTo(map.unproject(map.project(ll, z).subtract(off), z), z, { duration: reduced ? 0 : 1.4 });
 }
 /* ---------- map view controls ---------- */

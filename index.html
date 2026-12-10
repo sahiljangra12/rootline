@@ -12,13 +12,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6a41'/%3E%3Cpath d='M5 22c6-3 16-3 22 0M5 17c6-3 16-3 22 0M16 6v8' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
 
 <style>
-.top{position:fixed;left:0;right:0;top:0;z-index:1000;background:linear-gradient(180deg,rgb(0 0 0/.7),rgb(0 0 0/0));transition:background .3s}
+.top{position:fixed;left:0;right:0;top:0;z-index:1000;background:rgb(0 0 0/.94);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
 .top.solid{background:rgb(0 0 0/.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:18px;padding:14px max(5vw,16px);flex-wrap:wrap;max-width:none}
 .brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
@@ -32,7 +32,7 @@
 .live i{width:7px;height:7px;border-radius:50%;background:#35e07a;box-shadow:0 0 8px #35e07a;animation:blink 2.4s infinite}
 @keyframes blink{50%{opacity:.35}}
 @media(max-width:1380px){.live{display:none}}
-@media(max-width:1240px){.top nav a{font-size:12px;letter-spacing:.1em;padding:10px 9px}.brand b{font-size:19px;letter-spacing:.24em}.hud.tr{display:none}.mtools{top:96px}.mctl{top:260px}}
+@media(max-width:1240px){.top nav a{font-size:12px;letter-spacing:.1em;padding:10px 9px}.brand b{font-size:19px;letter-spacing:.24em}.hud.tr{display:none}}
 @media(max-width:1040px) and (min-width:721px){.brand small{display:none}.top nav a{letter-spacing:.06em;padding:10px 7px}}
 @media(max-width:720px){.top .wrap{gap:4px;padding:10px 12px}.top nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}.top nav a{flex:none;font-size:12px;letter-spacing:.1em}}
 </style>
@@ -43,15 +43,15 @@
 </div></header>
 
 <style>
-.hero{position:relative;min-height:100vh;display:grid;align-items:end;padding:110px max(5vw,16px) 48px;overflow:hidden}
+.hero{display:grid;grid-template-columns:minmax(380px,520px) minmax(0,1fr);gap:0;padding-top:64px;background:#000;border-bottom:1px solid var(--line)}
+.side{padding:32px clamp(20px,3vw,40px) 40px max(4vw,16px);border-right:1px solid var(--line)}
+.mapcol{position:sticky;top:64px;height:calc(100vh - 64px);min-height:520px;align-self:start}
 #map{position:absolute;inset:0;z-index:0;background:#000}
-.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgb(0 0 0/.92) 0%,rgb(0 0 0/.7) 30%,rgb(0 0 0/0) 58%),linear-gradient(0deg,#000 0%,rgb(0 0 0/0) 22%),linear-gradient(180deg,rgb(0 0 0/.55) 0%,rgb(0 0 0/0) 18%)}
-.hero .wrap{position:relative;z-index:2;width:100%;pointer-events:none;max-width:1360px}
-.htitle{pointer-events:none;max-width:620px;margin-bottom:26px}
+.htitle{max-width:620px;margin-bottom:22px}
 .htitle .eyebrow{font:500 13px var(--mono);letter-spacing:.22em;color:rgb(255 255 255/.7)}
-.htitle h1{margin-top:12px;font-weight:600;letter-spacing:.04em;font-size:clamp(40px,5.6vw,80px);line-height:.98}
-.htitle p{margin-top:16px;font-size:18px;color:rgb(255 255 255/.78);max-width:52ch}
-.console{pointer-events:auto;max-width:500px;border:1px solid rgb(255 255 255/.14);border-radius:6px;background:rgb(0 0 0/.62);backdrop-filter:blur(18px)}
+.htitle h1{margin-top:12px;font-weight:600;letter-spacing:.04em;font-size:clamp(34px,3.4vw,52px);line-height:1}
+.htitle p{margin-top:12px;font-size:17px;color:rgb(255 255 255/.75);max-width:52ch}
+.console{border:1px solid rgb(255 255 255/.14);border-radius:6px;background:#050505}
 .step{padding:16px 20px;border-top:1px solid rgb(255 255 255/.1)}.step:first-child{border-top:0}
 .sh{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .sh b{font:500 12px var(--mono);letter-spacing:.1em;color:rgb(255 255 255/.55)}
@@ -81,12 +81,12 @@
 .status{font:500 12.5px var(--mono);color:rgb(255 255 255/.6);min-height:20px;margin-top:10px;letter-spacing:.02em}
 .bar{height:2px;background:rgb(255 255 255/.12);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
 .hud{position:absolute;z-index:2;font:500 11.5px var(--mono);color:#fff;letter-spacing:.12em;pointer-events:none;background:rgb(0 0 0/.6);padding:5px 9px;border-radius:3px;backdrop-filter:blur(6px)}
-.hud.tr{top:84px;right:max(5vw,16px);text-align:right}.hud.br{bottom:22px;right:max(5vw,16px);text-align:right}
-.mtools{position:absolute;z-index:3;top:136px;right:max(5vw,16px);display:flex;flex-direction:column;gap:8px}
+.hud.tr{top:16px;left:16px}.hud.br{bottom:16px;left:16px}
+.mtools{position:absolute;z-index:3;top:16px;right:16px;display:flex;flex-direction:column;gap:8px}
 .mtool{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 16px;border-radius:4px;border:1px solid rgb(255 255 255/.25);background:rgb(0 0 0/.6);backdrop-filter:blur(10px);color:#fff;font:600 13px Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .mtool:hover{border-color:#fff}
 .mtool[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
-.drawbar{position:absolute;z-index:3;left:58%;bottom:56px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 8px 8px 16px;border-radius:4px;border:1px solid rgb(255 255 255/.3);background:rgb(0 0 0/.8);backdrop-filter:blur(10px)}
+.drawbar{position:absolute;z-index:3;left:50%;bottom:56px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 8px 8px 16px;border-radius:4px;border:1px solid rgb(255 255 255/.3);background:rgb(0 0 0/.8);backdrop-filter:blur(10px)}
 .drawbar span{font:500 12px var(--mono);color:#fff;letter-spacing:.1em;text-transform:uppercase}
 .drawbar .btn{min-height:40px;padding:6px 14px;font-size:13px}
 #map.drawing{cursor:crosshair}
@@ -95,7 +95,7 @@
 .reticle{width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgb(0 0 0/.7),inset 0 0 0 2px rgb(0 0 0/.5);filter:drop-shadow(0 0 2px #000);background:radial-gradient(circle,var(--red) 0 3px,transparent 4px);animation:pulse 2.2s infinite}
 .reticle::before,.reticle::after{content:"";position:absolute;background:#fff}
 .reticle::before{left:50%;top:-12px;bottom:-12px;width:1px}.reticle::after{top:50%;left:-12px;right:-12px;height:1px}
-.mctl{position:absolute;z-index:3;right:max(5vw,16px);top:300px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.mctl{position:absolute;z-index:3;right:16px;top:180px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .mctl>button{width:46px;height:46px;display:grid;place-items:center;border:1px solid rgb(255 255 255/.25);border-radius:4px;background:rgb(0 0 0/.6);backdrop-filter:blur(10px);color:#fff;cursor:pointer;padding:0}
 .mctl>button svg{width:20px;height:20px}
 .mctl>button:hover{border-color:#fff}
@@ -105,47 +105,18 @@
 .layermenu button{min-height:42px;min-width:130px;text-align:left;padding:8px 12px;border:0;border-radius:3px;background:transparent;color:#fff;font:600 12px Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .layermenu button:hover{background:rgb(255 255 255/.1)}.layermenu button[aria-pressed=true]{background:#fff;color:#000}
 .leaflet-control-scale-line{background:rgb(0 0 0/.55)!important;color:#fff!important;border-color:#fff!important;font:500 11px var(--mono)!important}
-.leaflet-bottom.leaflet-right{margin-bottom:40px;margin-right:calc(max(5vw,16px) - 10px)}
-.hero.full{min-height:100vh;padding:0}.hero.full .wrap{display:none}.hero.full::after{opacity:0}
-.hero.full .hud{display:block}
+.leaflet-bottom.leaflet-right{margin-bottom:8px;margin-right:6px}
+.hero.full{grid-template-columns:minmax(0,1fr)}.hero.full .side{display:none}
 @keyframes pulse{0%{transform:scale(.9)}50%{transform:scale(1.08)}100%{transform:scale(.9)}}
 .leaflet-container{font:12px Barlow,sans-serif;background:#000}.leaflet-control-attribution{background:rgb(0 0 0/.6)!important;color:#aaa!important}.leaflet-control-attribution a{color:#ddd!important}
 .leaflet-bar a{background:rgb(0 0 0/.7)!important;color:#fff!important;border-color:rgb(255 255 255/.25)!important}
-@media(max-width:900px){.hero{min-height:auto;padding-top:52vh;align-items:end}.hero::after{background:linear-gradient(0deg,#000 38%,rgb(0 0 0/.5) 62%,rgb(0 0 0/0) 85%)}
-  .hud{display:none}.mtools{top:112px;left:10px;right:10px;flex-direction:row;justify-content:center;gap:6px}.mtool{min-height:42px;padding:6px 10px;font-size:11px;letter-spacing:.08em;gap:6px;white-space:nowrap}.mtool svg{width:15px;height:15px}
-  .drawbar{left:10px;right:10px;transform:none;bottom:auto;top:164px;justify-content:center}.mctl{top:170px;right:10px}.mctl>button{width:42px;height:42px}.mctl>#mFull span{display:none}.mctl>#mFull{width:42px;padding:0;justify-content:center}.mctl>#mHome{display:none}.hero:has(#drawBar:not([hidden])) .mctl{display:none}.layermenu{right:50px}.hero.full{min-height:100svh}.hero.full .hud{display:none}.leaflet-bottom.leaflet-right{margin-bottom:8px}.drawbar span{width:100%;text-align:center}.console{max-width:none}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);padding-top:96px}.mapcol{position:relative;top:0;height:58vh;min-height:360px;order:-1}.side{border-right:0;padding:24px 16px 32px}
+  .hud{display:none}.mtools{top:10px;left:10px;right:10px;flex-direction:row;justify-content:center;gap:6px}.mtool{min-height:42px;padding:6px 10px;font-size:11px;letter-spacing:.08em;gap:6px;white-space:nowrap}.mtool svg{width:15px;height:15px}
+  .drawbar{left:10px;right:10px;transform:none;bottom:auto;top:60px;justify-content:center}.drawbar span{width:100%;text-align:center}.mctl{top:62px;right:10px}.mctl>button{width:42px;height:42px}.mctl>#mFull span{display:none}.mctl>#mFull{width:42px;padding:0;justify-content:center}.mctl>#mHome{display:none}.hero:has(#drawBar:not([hidden])) .mctl{display:none}.layermenu{right:50px}.hero.full .mapcol{height:calc(100svh - 96px)}}
 @media(max-width:420px){.crops{grid-template-columns:repeat(2,minmax(0,1fr))}.adv .row{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="hero" aria-label="Find your farm">
-  <div id="map" role="application" aria-label="Satellite map: tap to place your farm pin"></div>
-  <div class="hud tr" id="hudTR">EARTH OBSERVATION · CONUS<br>TAP MAP TO ACQUIRE TARGET</div>
-  <div class="hud br" id="hudBR"><span id="hudLL">LAT --.---- · LON ---.----</span> · <span id="zoomRd">ZOOM 4</span></div>
-  <div class="mctl" role="toolbar" aria-label="Map view">
-    <button type="button" id="mFull" title="Expand map" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="mFullTxt">Expand map</span></button>
-    <button type="button" id="mZin" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2"/></svg></button>
-    <button type="button" id="mZout" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2"/></svg></button>
-    <button type="button" id="mFit" title="Zoom to my farm or field" aria-label="Zoom to my farm or field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg></button>
-    <button type="button" id="mHome" title="Show the whole USA" aria-label="Show the whole USA"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c3 3.2 3 13.8 0 17M12 3.5c-3 3.2-3 13.8 0 17" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
-    <button type="button" id="mLayers" title="Map style" aria-label="Map style" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
-
-    <div class="layermenu" id="layerMenu" hidden>
-      <button type="button" data-layer="satellite" aria-pressed="true">Satellite</button>
-      <button type="button" data-layer="streets" aria-pressed="false">Streets</button>
-      <button type="button" data-layer="terrain" aria-pressed="false">Terrain</button>
-    </div>
-  </div>
-  <div class="mtools" role="toolbar" aria-label="Map tools">
-    <button type="button" class="mtool" data-mode="pin" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.6" fill="currentColor"/></svg>Drop pin</button>
-    <button type="button" class="mtool" data-mode="draw" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 8 5l10 3 2 10z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="4" cy="18" r="2" fill="currentColor"/><circle cx="8" cy="5" r="2" fill="currentColor"/><circle cx="18" cy="8" r="2" fill="currentColor"/><circle cx="20" cy="18" r="2" fill="currentColor"/></svg>Draw my field</button>
-    <button type="button" class="mtool" data-mode="locate"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>My location</button>
-  </div>
-  <div class="drawbar" id="drawBar" hidden>
-    <span>Tap each corner of your field</span>
-    <button type="button" class="btn ghost" id="mUndo">Undo</button>
-    <button type="button" class="btn ghost" id="mCancel">Cancel</button>
-    <button type="button" class="btn" id="mFinish" disabled>Done</button>
-  </div>
-  <div class="wrap">
+  <div class="side">
     <div class="htitle">
       <p class="eyebrow">ROOTLINE · FARM CLIMATE OBSERVATORY</p>
       <h1>Know your weather risk</h1>
@@ -178,6 +149,36 @@
         <details class="examples"><summary>TRY AN EXAMPLE FARM</summary><div class="chips" aria-label="Example farms" id="examples"></div></details>
       </div>
     </form>
+  </div>
+  <div class="mapcol">
+  <div id="map" role="application" aria-label="Satellite map: tap to place your farm pin"></div>
+  <div class="hud tr" id="hudTR">EARTH OBSERVATION · CONUS<br>TAP MAP TO ACQUIRE TARGET</div>
+  <div class="hud br" id="hudBR"><span id="hudLL">LAT --.---- · LON ---.----</span> · <span id="zoomRd">ZOOM 4</span></div>
+  <div class="mctl" role="toolbar" aria-label="Map view">
+    <button type="button" id="mFull" title="Expand map" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="mFullTxt">Expand map</span></button>
+    <button type="button" id="mZin" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button type="button" id="mZout" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button type="button" id="mFit" title="Zoom to my farm or field" aria-label="Zoom to my farm or field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg></button>
+    <button type="button" id="mHome" title="Show the whole USA" aria-label="Show the whole USA"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c3 3.2 3 13.8 0 17M12 3.5c-3 3.2-3 13.8 0 17" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <button type="button" id="mLayers" title="Map style" aria-label="Map style" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+
+    <div class="layermenu" id="layerMenu" hidden>
+      <button type="button" data-layer="satellite" aria-pressed="true">Satellite</button>
+      <button type="button" data-layer="streets" aria-pressed="false">Streets</button>
+      <button type="button" data-layer="terrain" aria-pressed="false">Terrain</button>
+    </div>
+  </div>
+  <div class="mtools" role="toolbar" aria-label="Map tools">
+    <button type="button" class="mtool" data-mode="pin" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.6" fill="currentColor"/></svg>Drop pin</button>
+    <button type="button" class="mtool" data-mode="draw" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 8 5l10 3 2 10z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="4" cy="18" r="2" fill="currentColor"/><circle cx="8" cy="5" r="2" fill="currentColor"/><circle cx="18" cy="8" r="2" fill="currentColor"/><circle cx="20" cy="18" r="2" fill="currentColor"/></svg>Draw my field</button>
+    <button type="button" class="mtool" data-mode="locate"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>My location</button>
+  </div>
+  <div class="drawbar" id="drawBar" hidden>
+    <span>Tap each corner of your field</span>
+    <button type="button" class="btn ghost" id="mUndo">Undo</button>
+    <button type="button" class="btn ghost" id="mCancel">Cancel</button>
+    <button type="button" class="btn" id="mFinish" disabled>Done</button>
+  </div>
   </div>
 </section>
 
@@ -364,9 +365,9 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 </div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/crops.js?v=14"></script>
-<script src="js/programs.js?v=14"></script>
-<script src="js/engine.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/crops.js?v=15"></script>
+<script src="js/programs.js?v=15"></script>
+<script src="js/engine.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>
