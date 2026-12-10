@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/style.css?v=14">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6a41'/%3E%3Cpath d='M5 22c6-3 16-3 22 0M5 17c6-3 16-3 22 0M16 6v8' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -80,7 +80,7 @@
 @keyframes spin{to{transform:rotate(360deg)}}
 .status{font:500 12.5px var(--mono);color:rgb(255 255 255/.6);min-height:20px;margin-top:10px;letter-spacing:.02em}
 .bar{height:2px;background:rgb(255 255 255/.12);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
-.hud{position:absolute;z-index:2;font:500 11.5px var(--mono);color:rgb(255 255 255/.75);letter-spacing:.12em;pointer-events:none;text-shadow:0 1px 3px #000}
+.hud{position:absolute;z-index:2;font:500 11.5px var(--mono);color:#fff;letter-spacing:.12em;pointer-events:none;background:rgb(0 0 0/.6);padding:5px 9px;border-radius:3px;backdrop-filter:blur(6px)}
 .hud.tr{top:84px;right:max(5vw,16px);text-align:right}.hud.br{bottom:22px;right:max(5vw,16px);text-align:right}
 .mtools{position:absolute;z-index:3;top:136px;right:max(5vw,16px);display:flex;flex-direction:column;gap:8px}
 .mtool{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 16px;border-radius:4px;border:1px solid rgb(255 255 255/.25);background:rgb(0 0 0/.6);backdrop-filter:blur(10px);color:#fff;font:600 13px Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
@@ -92,7 +92,7 @@
 #map.drawing{cursor:crosshair}
 .fieldinfo{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 12px;margin-top:10px;border:1px solid rgb(255 255 255/.25);border-radius:4px;background:rgb(255 255 255/.05);font-size:15px}
 .linkbtn{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;padding:6px 2px;font:inherit;font-size:14px}
-.reticle{width:56px;height:56px;margin:-28px 0 0 -28px;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgb(0 0 0/.4),0 0 16px rgb(255 255 255/.4);background:radial-gradient(circle,var(--red) 0 3px,transparent 4px);animation:pulse 2.2s infinite}
+.reticle{width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgb(0 0 0/.7),inset 0 0 0 2px rgb(0 0 0/.5);filter:drop-shadow(0 0 2px #000);background:radial-gradient(circle,var(--red) 0 3px,transparent 4px);animation:pulse 2.2s infinite}
 .reticle::before,.reticle::after{content:"";position:absolute;background:#fff}
 .reticle::before{left:50%;top:-12px;bottom:-12px;width:1px}.reticle::after{top:50%;left:-12px;right:-12px;height:1px}
 .mctl{position:absolute;z-index:3;right:max(5vw,16px);top:300px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
@@ -105,7 +105,7 @@
 .layermenu button{min-height:42px;min-width:130px;text-align:left;padding:8px 12px;border:0;border-radius:3px;background:transparent;color:#fff;font:600 12px Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .layermenu button:hover{background:rgb(255 255 255/.1)}.layermenu button[aria-pressed=true]{background:#fff;color:#000}
 .leaflet-control-scale-line{background:rgb(0 0 0/.55)!important;color:#fff!important;border-color:#fff!important;font:500 11px var(--mono)!important}
-.leaflet-bottom.leaflet-right{margin-bottom:34px;margin-right:calc(max(5vw,16px) - 10px)}
+.leaflet-bottom.leaflet-right{margin-bottom:40px;margin-right:calc(max(5vw,16px) - 10px)}
 .hero.full{min-height:100vh;padding:0}.hero.full .wrap{display:none}.hero.full::after{opacity:0}
 .hero.full .hud{display:block}
 @keyframes pulse{0%{transform:scale(.9)}50%{transform:scale(1.08)}100%{transform:scale(.9)}}
@@ -364,9 +364,9 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 </div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/crops.js?v=13"></script>
-<script src="js/programs.js?v=13"></script>
-<script src="js/engine.js?v=13"></script>
-<script src="js/app.js?v=13"></script>
+<script src="js/crops.js?v=14"></script>
+<script src="js/programs.js?v=14"></script>
+<script src="js/engine.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
 </body>
 </html>
