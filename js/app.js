@@ -48,7 +48,9 @@ try {
   vertexLayer = L.layerGroup().addTo(map);
   map.on("mousemove", e => { if (mode !== "draw") $("hudBR").textContent = `LAT ${e.latlng.lat.toFixed(4)} · LON ${e.latlng.lng.toFixed(4)}`; });
   map.on("click", e => {
-    if (mode === "draw") { draft.push([e.latlng.lat, e.latlng.lng]); drawDraft(); return; }
+    if (mode === "draw") {
+      if (draft.length >= 3) { const p0 = map.latLngToContainerPoint(draft[0]); if (p0.distanceTo(e.containerPoint) < 18) { finishField(); return; } }
+      draft.push([e.latlng.lat, e.latlng.lng]); drawDraft(); return; }
     setPoint(e.latlng.lat, e.latlng.lng, "", { fly: false }); nameSpot(); msg("Pin dropped. Drag it to adjust, or draw your field outline.");
   });
 } catch (e) { $("map").innerHTML = '<p class="small" style="padding:20px">Map could not load. Search for a place instead.</p>'; }
@@ -88,9 +90,8 @@ function geodesicAcres(pts) {
 function centroid(pts) { let x = 0, y = 0; for (const [la, lo] of pts) { x += la; y += lo; } return [x / pts.length, y / pts.length]; }
 function drawDraft() {
   vertexLayer.clearLayers();
-  draft.forEach(([la, lo], i) => L.circleMarker([la, lo], { radius: i === 0 ? 7 : 5, color: "#fff", weight: 2, fillColor: i === 0 ? "#fc3d21" : "#4cc9f0", fillOpacity: 1 })
-    .on("click", ev => { if (i === 0 && draft.length >= 3) { L.DomEvent.stop(ev); finishField(); } }).addTo(vertexLayer));
-  if (draft.length > 1) L.polyline(draft.length > 2 ? [...draft, draft[0]] : draft, { color: "#4cc9f0", weight: 2, dashArray: "6 5" }).addTo(vertexLayer);
+  draft.forEach(([la, lo], i) => L.circleMarker([la, lo], { radius: i === 0 ? 7 : 5, color: "#fff", weight: 2, fillColor: i === 0 ? "#fc3d21" : "#4cc9f0", fillOpacity: 1, interactive: false }).addTo(vertexLayer));
+  if (draft.length > 1) L.polyline(draft.length > 2 ? [...draft, draft[0]] : draft, { color: "#4cc9f0", weight: 2, dashArray: "6 5", interactive: false }).addTo(vertexLayer);
   const ac = draft.length > 2 ? geodesicAcres(draft) : 0;
   $("hudBR").textContent = draft.length > 2 ? `DRAWING · ${draft.length} CORNERS · ${f1(ac)} ACRES` : `DRAWING · ${draft.length} CORNER${draft.length === 1 ? "" : "S"} · TAP MORE`;
   $("mFinish").disabled = draft.length < 3; $("mUndo").disabled = !draft.length;
@@ -101,7 +102,8 @@ function setMode(m) {
   if (map) { m === "draw" ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable(); }
   if (m === "draw") {
     draft = []; drawDraft();
-    if (map && map.getZoom() < 15) { const c = S.lat != null ? [S.lat, S.lon] : map.getCenter(); map.flyTo(c, 16, { duration: reduced ? 0 : 1.2 }); }
+    if (map && (map.getZoom() < 15 || S.lat != null)) { const c = S.lat != null ? [S.lat, S.lon] : map.getCenter(), z = Math.max(16, map.getZoom()), wide = window.innerWidth > 860;
+      const pt = map.project(c, z).subtract([wide ? map.getSize().x * 0.22 : 0, wide ? 0 : -map.getSize().y * 0.12]); map.flyTo(map.unproject(pt, z), z, { duration: reduced ? 0 : 1.2 }); }
     $("hudTR").innerHTML = "DRAW MODE<br>TAP EACH CORNER OF YOUR FIELD";
     msg("Tap each corner of your field on the map. Tap the red first corner or press Done to close it.");
   } else { vertexLayer && vertexLayer.clearLayers(); }
@@ -199,7 +201,7 @@ async function analyse() {
     renderRisk(); setupPolicy(); setupEvidence();
     msg(`${S.label}: ${S.years.length} seasons analysed (${S.years[0]}–${S.years.at(-1)}), grid elevation ${f0(S.D.elev * 3.281)} ft.`);
     store.set("last", { lat: S.lat, lon: S.lon, label: S.label, crop: S.crop, bloom: $("bloom").value, off: $("off").value });
-    if (location.hash !== "#risk") document.getElementById("risk").scrollIntoView();
+    if (mode !== "draw") document.getElementById("risk").scrollIntoView();
   } catch (err) {
     msg("Couldn't load weather: " + err.message + ". If you opened this page inside a preview that blocks outside data, open it on its own site.");
   } finally { $("go").disabled = false; }
