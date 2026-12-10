@@ -47,31 +47,31 @@
       heat: { f: 95, months: [7, 8] }, dry: { months: [5, 9] }, wet: { months: [4, 6] }
     },
     corn: {
-      name: "Corn", noun: "corn", group: "field", plantDOY: 120,
+      name: "Corn", soilMin: 50, plantMonths: [4, 5], noun: "corn", group: "field", plantDOY: 120,
       heat: { f: 95, months: [7, 7] }, dry: { months: [6, 8] }, wet: { months: [4, 5] }
     },
     soybean: {
-      name: "Soybeans", noun: "soybean", group: "field", plantDOY: 135,
+      name: "Soybeans", soilMin: 54, plantMonths: [5, 6], noun: "soybean", group: "field", plantDOY: 135,
       heat: { f: 95, months: [8, 8] }, dry: { months: [7, 8] }, wet: { months: [5, 6] }
     },
     wheat: {
-      name: "Winter wheat", noun: "wheat", group: "field", plantDOY: 280,
+      name: "Winter wheat", soilMin: 40, plantMonths: [9, 10], noun: "wheat", group: "field", plantDOY: 280,
       heat: { f: 90, months: [5, 6] }, dry: { months: [3, 5] }, wet: { months: [6, 7] }
     },
     cotton: {
-      name: "Cotton", noun: "cotton", group: "field", plantDOY: 130,
+      name: "Cotton", soilMin: 65, plantMonths: [4, 5], noun: "cotton", group: "field", plantDOY: 130,
       heat: { f: 100, months: [7, 8] }, dry: { months: [6, 8] }, wet: { months: [9, 10] }
     },
     tomato: {
-      name: "Tomatoes & vegetables", noun: "vegetable", group: "field", plantDOY: 130,
+      name: "Tomatoes & vegetables", soilMin: 60, plantMonths: [4, 6], noun: "vegetable", group: "field", plantDOY: 130,
       heat: { f: 90, months: [6, 8] }, dry: { months: [6, 8] }, wet: { months: [5, 8] }
     },
     potato: {
-      name: "Potatoes", noun: "potato", group: "field", plantDOY: 120,
+      name: "Potatoes", soilMin: 45, plantMonths: [3, 5], noun: "potato", group: "field", plantDOY: 120,
       heat: { f: 86, months: [7, 8] }, dry: { months: [6, 8] }, wet: { months: [8, 9] }
     },
     pasture: {
-      name: "Hay & pasture", noun: "hay and pasture", group: "field", plantDOY: 90,
+      name: "Hay & pasture", soilMin: 45, plantMonths: [3, 5], noun: "hay and pasture", group: "field", plantDOY: 90,
       heat: { f: 95, months: [6, 8] }, dry: { months: [4, 8] }, wet: { months: [5, 6] }
     }
   };

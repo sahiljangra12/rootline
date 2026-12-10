@@ -245,23 +245,67 @@ async function analyse() {
   S.userBloom = c.group === "fruit" ? md : null; S.scale = 1; S.off = Math.max(0, Math.min(10, +$("off").value || 0)); S.plant = c.group === "field" ? (md ?? c.plantDOY) : null;
   $("go").disabled = true; let stage = 0;
   try {
-    seq(0, "run"); await new Promise(r => setTimeout(r, 350)); stage = 1; seq(1, "run");
-    msg("Contacting the weather archive…", 3);
-    S.D = await getWeather(S.lat, S.lon, y0);
-    stage = 2; seq(2, "run");
+    seq(0, "run"); await new Promise(r => setTimeout(r, 250)); stage = 1; seq(1, "run");
+    S.D = null; const histP = getWeather(S.lat, S.lon, y0);
+    try { S.F = await getForecast(S.lat, S.lon); renderToday(); document.getElementById("today").scrollIntoView(); }
+    catch (e) { S.F = null; $("todayEmpty").textContent = "This week's forecast could not be loaded right now. The long-term report below still works."; }
+    stage = 2; seq(2, "run"); msg("Downloading 45 years of weather for the long-term report…", 5);
+    S.D = await histP;
+    stage = 3; seq(3, "run");
     S.years = RL.completeYears(S.D).filter(y => y >= y0 && y <= y1);
     if (S.userBloom != null) S.scale = RL.calibrate(S.D, S.years, c, S.userBloom);
     msg(`Modelling ${S.years.length} seasons…`, 98);
     await new Promise(r => setTimeout(r, 30));
-    renderRisk(); stage = 3; seq(3, "run"); await new Promise(r => setTimeout(r, 60));
-    setupPolicy(); setupEvidence(); seq(5, "ok"); $("st3s").textContent = "MISSION COMPLETE";
+    renderRisk(); if (S.F) renderToday(); stage = 4; seq(4, "run"); await new Promise(r => setTimeout(r, 60));
+    setupPolicy(); setupEvidence(); seq(6, "ok"); $("st3s").textContent = "MISSION COMPLETE";
     msg(`${S.years.length} seasons analysed (${S.years[0]}–${S.years.at(-1)}). Scroll down for your report.`);
     store.set("last", { lat: S.lat, lon: S.lon, label: S.label, crop: S.crop, bloom: $("bloom").value, off: $("off").value });
-    if (mode !== "draw") document.getElementById("risk").scrollIntoView();
   } catch (err) {
     seq(stage, "err"); msg("Couldn't load weather: " + err.message + ".");
   } finally { $("go").disabled = false; }
 }
+
+/* ---------- today on your farm (7-day forecast decisions) ---------- */
+async function getForecast(lat, lon) {
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,soil_temperature_6cm,soil_moisture_3_to_9cm` +
+    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,et0_fao_evapotranspiration&past_days=7&forecast_days=7&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto`;
+  msg("Reading this week's forecast…", 3);
+  const r = await fetch(u); if (!r.ok) throw new Error("forecast " + r.status);
+  return TODAY.parse(await r.json());
+}
+/* bud stage for a forecast date, from heat units since March 1 (archive + forecast) */
+function stageFinder(F) {
+  const c = C[S.crop]; if (c.group !== "fruit") return null;
+  const temps = {};
+  if (S.D) for (let i = 0; i < S.D.n; i++) if (S.D.ok[i]) temps[S.D.date[i]] = [S.D.tmax[i], S.D.tmin[i]];
+  for (const d of F.days) temps[d.date] = [d.tmax, d.tmin];
+  return date => {
+    const y = +date.slice(0, 4), m = +date.slice(5, 7); if (m < 2 || m > 6) return null;
+    let g = 0, miss = 0;
+    for (let t = Date.UTC(y, 2, 1); ; t += 864e5) { const ds = new Date(t).toISOString().slice(0, 10); if (ds >= date) break;
+      const v = temps[ds]; if (!v) { miss++; continue; } g += Math.max(0, (v[0] + v[1]) / 2 - 42); }
+    return miss > 20 ? null : RL.stageForGDD(c, g, S.scale);
+  };
+}
+const dayName = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+function renderToday() {
+  const F = S.F, c = C[S.crop], mo = +F.fc[0].date.slice(5, 7);
+  const ctx = { group: c.group, stageFor: stageFinder(F), soilMin: c.soilMin, cropNoun: c.noun,
+    plantSeason: c.plantMonths ? mo >= c.plantMonths[0] && mo <= c.plantMonths[1] : false };
+  const rows = TODAY.decide(F, ctx), brief = TODAY.briefing(F, rows); S.todayRows = rows;
+  $("todayEmpty").hidden = true; $("todayBody").hidden = false;
+  const now = F.fc[0].hours.find(h => h.hr === new Date().getHours()) || F.fc[0].hours[12] || {}, past7 = F.past.reduce((a, d) => a + d.rain, 0), next7 = F.fc.reduce((a, d) => a + d.rain, 0);
+  $("nowStrip").innerHTML = [["Now", `${Math.round(now.T ?? F.fc[0].tmax)}°F`], ["Wind", `${Math.round(now.w ?? 0)} mph`], ["Soil, 2 in", now.st != null ? `${Math.round(now.st)}°F` : "—"],
+    ["Rain last 7 days", `${f2(past7)} in`], ["Rain next 7 days", `${f2(next7)} in`]].map(([a, b]) => `<div><dt>${a}</dt><dd class="num">${b}</dd></div>`).join("");
+  $("brief").innerHTML = brief.map(b => `<li class="b-${b.s}">${esc(b.t)}</li>`).join("");
+  $("decTbl").innerHTML = `<thead><tr><th scope="col">Decision</th>${F.fc.map((d, i) => `<th scope="col">${i === 0 ? "Today" : dayName(d.date).split(",")[0]}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map((r, ri) => `<tr><th scope="row">${r.name}</th>${r.cells.map((x, ci) => `<td><button type="button" class="dc dc-${x.s}" data-r="${ri}" data-c="${ci}" title="${esc(x.why)}">${esc(x.t)}</button></td>`).join("")}</tr>`).join("") + "</tbody>";
+  $("todayFor").textContent = `${S.label} · ${c.name}${ctx.stageFor && ctx.stageFor(F.fc[0].date) ? " · bud stage: " + ctx.stageFor(F.fc[0].date)[1] : ""}`;
+}
+$("decTbl").addEventListener("click", e => { const b = e.target.closest(".dc"); if (!b || !S.todayRows) return;
+  const r = S.todayRows[+b.dataset.r], x = r.cells[+b.dataset.c], d = S.F.fc[+b.dataset.c].date;
+  document.querySelectorAll(".dc.sel").forEach(z => z.classList.remove("sel")); b.classList.add("sel");
+  $("decWhy").innerHTML = `<b>${esc(r.name)} · ${esc(dayName(d))}:</b> ${esc(x.why)}`; });
 
 /* ---------- peril definitions ---------- */
 function perils() {
