@@ -35,7 +35,7 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="#"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#0b3d91"/><ellipse cx="20" cy="20" rx="19" ry="7" fill="none" stroke="#fc3d21" stroke-width="2.2" transform="rotate(-24 20 20)"/><path d="M9 25c6-3 16-3 22 0M10 20c6-3 15-3 20 0M20 9v8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span><b>Rootline</b><small>FARM CLIMATE OBSERVATORY</small></span></a>
   <span class="live"><i></i><span>ERA5 LINK · <span id="utc">--:--:-- UTC</span></span></span>
-  <nav aria-label="Sections"><a href="#risk">Risk</a><a href="#policy">Policy</a><a href="#aid">Aid</a><a href="#evidence">Evidence</a><a href="#method">Method</a></nav>
+  <nav aria-label="Sections"><a href="#risk">Your risk</a><a href="#policy">Insurance cost</a><a href="#aid">Find help</a><a href="#evidence">Proof of damage</a><a href="#method">How it works</a></nav>
 </div></header>
 
 <style>
@@ -53,6 +53,7 @@
 .sugg li button{width:100%;text-align:left;background:none;border:0;padding:10px;border-radius:8px;cursor:pointer;min-height:44px}.sugg li button:hover{background:var(--soft)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--line2);background:rgb(76 201 240/.06);color:var(--ink);border-radius:999px;padding:7px 13px;min-height:38px;cursor:pointer;font:500 13px Barlow,sans-serif;letter-spacing:.02em}
 .chip:hover{border-color:var(--field);color:var(--field)}
+.steps{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:16px 0 0;padding:0}.steps li{display:flex;align-items:center;gap:8px;font:600 14px Barlow,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:6px 12px 6px 6px;border:1px solid var(--line2);border-radius:999px}.steps b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:13px}
 .status{font:500 13px var(--mono);color:var(--muted);min-height:22px}
 .bar{height:3px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--field),#fff);box-shadow:0 0 12px var(--field);transition:width .2s}
 .adv{font-size:14px}.adv summary{cursor:pointer;color:var(--muted);padding:6px 0;font:500 13px var(--mono)}
@@ -71,23 +72,23 @@
   <div class="hud br" id="hudBR">LAT --.---- · LON ---.----</div>
   <div class="wrap"><div class="panel">
     <p class="kicker">MISSION · PROTECT EVERY AMERICAN ACRE</p>
-    <h1>Your farm's weather history, turned into <span>risk, prices and help</span>.</h1>
-    <p class="lede" style="font-size:17px">Pick any US farm. Rootline reads 45 years of its daily weather, measures frost, drought, heat and downpour risk, prices weather-index cover, and finds the USDA programs you can use.</p>
+    <h1>How risky is the weather <span>for your farm?</span></h1>
+    <p class="lede" style="font-size:17px">Free. No sign-up. We look back at 45 years of real weather at your exact farm and tell you, in plain words, how often frost, drought, heat or heavy rain hurt your crop, and where to get help.</p>
+    <ol class="steps"><li><b>1</b>Find your farm</li><li><b>2</b>Pick your crop</li><li><b>3</b>Get your report</li></ol>
     <form class="finder" id="finder" autocomplete="off">
-      <div class="sugg"><label for="place">Farm location<input id="place" placeholder="Town, county or ZIP — or click the map" aria-describedby="coords"></label><ul id="sugg" hidden></ul></div>
-      <div class="row">
-        <label for="crop">Crop<select id="crop"></select></label>
-        <label for="bloom">Bloom or planting date<input id="bloom" type="text" placeholder="Optional, e.g. 04-25" inputmode="numeric" aria-describedby="bloomHelp"></label>
-      </div>
-      <p class="small" id="bloomHelp">Optional. Type a usual date like 04-25 (month-day). For orchards it calibrates the bud-stage model; for field crops it sets the planting date.</p>
-      <details class="adv"><summary>Years analysed and orchard calibration</summary>
-        <div class="row"><label for="y0">From<select id="y0"></select></label><label for="y1">To<select id="y1"></select></label></div>
-        <label for="off" style="margin-top:10px">Orchard runs colder than the weather grid on frost nights by (°F)<input id="off" type="number" min="0" max="10" step="0.5" value="0" aria-describedby="offHelp"></label>
-        <p class="small" id="offHelp">Weather-grid nights are smoothed. In our test against the 2012 Michigan freeze, orchards ran about 5 °F colder. Use 3–5 for valley floors and frost pockets, 0 for hillside sites with good air drainage.</p>
+      <div class="sugg"><label for="place">Where is your farm?<input id="place" placeholder="Type a town or ZIP code, or tap the map" aria-describedby="coords"></label><ul id="sugg" hidden></ul></div>
+      <label for="crop">What do you grow?<select id="crop"></select></label>
+      <details class="adv"><summary>More options (dates, years, orchard setting)</summary>
+        <label for="bloom" style="margin-top:8px">Usual bloom date (orchards) or planting date (field crops)<input id="bloom" type="text" placeholder="e.g. 04-25 for April 25" inputmode="numeric" aria-describedby="bloomHelp"></label>
+        <p class="small" id="bloomHelp">Optional. Leave blank and we estimate it from the weather.</p>
+        <div class="row" style="margin-top:10px"><label for="y0">From year<select id="y0"></select></label><label for="y1">To year<select id="y1"></select></label></div>
+        <label for="off" style="margin-top:10px">My orchard is colder than the area on frosty nights by (°F)<input id="off" type="number" min="0" max="10" step="0.5" value="0" aria-describedby="offHelp"></label>
+        <p class="small" id="offHelp">Low spots and valley floors get colder than the surrounding area. Use 3–5 if frost settles in your orchard, 0 if it sits on a slope.</p>
       </details>
+      <p class="small" style="margin-top:2px">Or try an example:</p>
       <div class="chips" aria-label="Example farms" id="examples"></div>
-      <div><button class="btn" id="go" type="submit">Analyse farm</button> <span class="small num" id="coords"></span></div>
-      <div class="status" role="status" aria-live="polite"><span id="msg">Choose a farm to begin.</span><div class="bar" id="bar" hidden><i></i></div></div>
+      <div><button class="btn" id="go" type="submit">Check my farm</button> <span class="small num" id="coords"></span></div>
+      <div class="status" role="status" aria-live="polite"><span id="msg">Start by finding your farm.</span><div class="bar" id="bar" hidden><i></i></div></div>
     </form>
   </div></div>
 </section>
@@ -95,8 +96,13 @@
 <style>
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:24px}
 .kpi{padding:18px 18px 14px;border-top:2px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 45%),var(--card)}
-.kpi h3{font:500 12px var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
-.kpi .big{font:700 clamp(34px,3.6vw,46px)/1 "Barlow Condensed",sans-serif;margin:10px 0 6px;color:var(--c);text-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
+.kpi h3{font:600 18px Barlow,sans-serif;color:var(--ink);letter-spacing:.02em}
+.kh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lvl{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.lvl-High{background:rgb(252 61 33/.18);color:#ff8a72;border:1px solid rgb(252 61 33/.5)}.lvl-Medium{background:rgb(255 181 71/.14);color:var(--wheat);border:1px solid rgb(255 181 71/.45)}.lvl-Low{background:rgb(53 224 122/.12);color:#5be39a;border:1px solid rgb(53 224 122/.4)}
+.kpi .trend{font:600 14px Barlow,sans-serif;margin-top:10px;color:var(--muted)}.kpi .trend.up{color:#ff8a72}.kpi .trend.down{color:#5be39a}
+.kpi .tip{font-size:14px;color:var(--muted);margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.kpi .tip b{color:var(--ink)}
+.kpi .big{font:700 clamp(28px,2.8vw,38px)/1.05 "Barlow Condensed",sans-serif;margin:12px 0 6px;color:var(--c);text-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
 .kpi p{font-size:14px}
 .kpi .spark{height:54px;margin-top:10px}
 .kpi .spark svg{width:100%;height:100%}
@@ -112,16 +118,16 @@
 @media(max-width:480px){.kpis{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="risk"><div class="wrap">
-  <p class="kicker">01 · RISK REPORT</p>
-  <h2>Risk report</h2>
-  <p class="headline" id="headline">Pick a farm above to see how often weather would have hurt this crop, and whether that is getting worse.</p>
+  <p class="kicker">01 · YOUR RISK</p>
+  <h2>Your weather risk</h2>
+  <p class="headline" id="headline">Find your farm above. We'll show how often bad weather hit your crop, and whether it's getting worse.</p>
   <div id="riskBody" hidden>
     <div class="kpis" id="kpis"></div>
     <div class="tabs" role="tablist" id="tabs"></div>
     <div class="card chartcard"><div class="fig" id="mainFig"><svg></svg></div><div class="legend" id="mainLegend"></div></div>
     <p class="small" id="riskNote" style="margin-top:12px"></p>
   </div>
-  <div class="empty" id="riskEmpty">No farm chosen yet.</div>
+  <div class="empty" id="riskEmpty">Find your farm at the top of the page to see your report.</div>
 </div></section>
 
 <style>
@@ -131,36 +137,38 @@
 .toggle{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}.toggle input{width:22px;min-height:22px}
 .price{padding:18px}
 .price .big{font:700 clamp(44px,6vw,68px)/1 "Barlow Condensed",sans-serif;color:var(--field);text-shadow:0 0 28px rgb(76 201 240/.4)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));cursor:help;gap:10px;margin:14px 0}
 .stats div{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.stats b{display:block;font:700 24px "Barlow Condensed",sans-serif}.stats span{font:500 12px var(--mono);color:var(--muted)}
 @media(max-width:900px){.pd{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pd .two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.stats{gap:6px}.stats div{padding:8px}.stats b{font-size:20px}.stats span{font-size:11px}}
 </style>
 <section class="band" id="policy"><div class="wrap">
-  <p class="kicker">02 · POLICY DESIGNER</p>
-  <h2>Policy designer</h2>
-  <p class="lede">Design weather-index ("parametric") cover: it pays automatically when a measured weather index crosses a trigger, with no field inspection. Rootline prices it by replaying every past season of this farm (burn analysis), with an optional adjustment for the climate trend.</p>
+  <p class="kicker">02 · INSURANCE COST</p>
+  <h2>What would weather insurance cost?</h2>
+  <p class="lede">Some insurance pays out automatically when the weather turns bad, with no inspector visit and no long wait. Choose the danger and how much you'd want paid per acre. We replay every year of your farm's weather to estimate a fair yearly price.</p>
   <div class="pd" id="pdBody" hidden>
     <form class="card" id="pdForm">
-      <label for="pIdx">Weather index<select id="pIdx"></select></label>
-      <div class="two" id="pWin"><label for="pM1">Window from<select id="pM1"></select></label><label for="pM2">to<select id="pM2"></select></label></div>
-      <label for="pThr" id="pThrL">Hot-day threshold (°F)<input id="pThr" type="number" step="1"></label>
-      <div class="two"><label for="pTrig"><span id="pTrigL">Trigger</span><input id="pTrig" type="number" step="any"></label><label for="pExit"><span id="pExitL">Full payout at</span><input id="pExit" type="number" step="any"></label></div>
-      <div class="two"><label for="pLim">Payout limit ($/acre)<input id="pLim" type="number" min="0" step="10" value="800"></label><label for="pAc">Acres<input id="pAc" type="number" min="0" step="1" value="40"></label></div>
-      <label for="pLoad">Risk load (× standard deviation)<input id="pLoad" type="number" min="0" max="2" step="0.05" value="0.25"></label>
-      <label class="toggle"><input id="pTrend" type="checkbox" checked> Adjust past years to today's climate (only when the trend is statistically clear)</label>
-      <button class="btn ghost" type="button" id="pReset">Reset to suggested design</button>
+      <label for="pIdx">Protect me against<select id="pIdx"></select></label>
+      <div class="two"><label for="pLim">Pay me up to ($ per acre)<input id="pLim" type="number" min="0" step="10" value="800"></label><label for="pAc">My acres<input id="pAc" type="number" min="0" step="1" value="40"></label></div>
+      <details class="adv"><summary>Expert settings</summary><div style="display:grid;gap:14px;margin-top:10px">
+        <div class="two" id="pWin"><label for="pM1">Months from<select id="pM1"></select></label><label for="pM2">to<select id="pM2"></select></label></div>
+        <label for="pThr" id="pThrL">Counts as a hot day at (°F)<input id="pThr" type="number" step="1"></label>
+        <div class="two"><label for="pTrig"><span id="pTrigL">Starts paying at</span><input id="pTrig" type="number" step="any"></label><label for="pExit"><span id="pExitL">Pays in full at</span><input id="pExit" type="number" step="any"></label></div>
+        <label for="pLoad">Insurer margin (× year-to-year swing)<input id="pLoad" type="number" min="0" max="2" step="0.05" value="0.25"></label>
+        <label class="toggle"><input id="pTrend" type="checkbox" checked> Adjust old years for climate change (only when the trend is clear)</label>
+        <button class="btn ghost" type="button" id="pReset">Reset to suggested setup</button>
+      </div></details>
     </form>
     <div class="card price">
-      <p class="small">Indicative annual premium</p>
+      <p class="small">Estimated price</p>
       <p><span class="big num" id="pPrem">—</span> <span class="num" id="pPremUnit">per acre</span></p>
       <p id="pSummary" style="margin-top:6px"></p>
       <div class="stats" id="pStats"></div>
       <div class="fig" id="pFig" style="min-height:240px"><svg></svg></div>
-      <p class="small" style="margin-top:10px">An illustrative actuarial price, not an offer of insurance. A real policy needs a licensed insurer, tests of how well the index tracks actual yields on your farm (basis risk), and regulatory approval.</p>
+      <p class="small" style="margin-top:10px">This is an estimate to help you compare, not an insurance offer. Real policies come from licensed insurers, and weather on your own field can differ from the area (insurers call this "basis risk").</p>
     </div>
   </div>
-  <div class="empty" id="pdEmpty">Analyse a farm first.</div>
+  <div class="empty" id="pdEmpty">Check your farm at the top first.</div>
 </div></section>
 
 <style>
@@ -178,9 +186,9 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700
 @media(max-width:900px){.aid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="aid"><div class="wrap">
-  <p class="kicker">03 · AID FINDER</p>
-  <h2>Aid finder</h2>
-  <p class="lede">Many small and specialty farms miss coverage they qualify for. Answer a few questions to see which USDA insurance and disaster programs fit — and, after a loss, the deadlines that are already running.</p>
+  <p class="kicker">03 · FIND HELP</p>
+  <h2>Money and help you may qualify for</h2>
+  <p class="lede">Many small farms miss government help they could get. Answer five quick questions to see which USDA programs fit you. If you've had a loss, we show which deadlines are already counting down.</p>
   <div class="aid">
     <form class="card" id="aidForm">
       <fieldset><legend>What do you produce?</legend><div class="checks">
@@ -207,14 +215,14 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700
 @media(max-width:900px){.ev{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="evidence"><div class="wrap">
-  <p class="kicker">04 · LOSS EVIDENCE</p>
-  <h2>Loss evidence</h2>
-  <p class="lede">After frost, a heat wave or a storm, document it. Rootline pulls the weather on and around that date at your farm and ranks it against every other year — a plain-language record to attach to an insurance claim, NAP notice or TAP application.</p>
+  <p class="kicker">04 · PROOF OF DAMAGE</p>
+  <h2>Proof of bad weather for your claim</h2>
+  <p class="lede">Had a frost, heat wave or storm? Pick the date. We pull the weather at your farm for that week and show how unusual it was compared with every other year. Copy it into your insurance claim or USDA application.</p>
   <div class="ev" id="evBody" hidden>
-    <form class="card" id="evForm"><label for="evDate">Date of the weather event<input id="evDate" type="date"></label><button class="btn" type="submit">Build evidence report</button><p class="small">Weather records reach to about a week ago. Station data from your nearest NOAA station strengthens a claim; this report adds 45-year context.</p></form>
+    <form class="card" id="evForm"><label for="evDate">When did it happen?<input id="evDate" type="date"></label><button class="btn" type="submit">Make my weather report</button><p class="small">Weather records reach to about a week ago. Station data from your nearest NOAA station strengthens a claim; this report adds 45-year context.</p></form>
     <div class="card evOut" id="evOut"><p class="small">Choose a date.</p></div>
   </div>
-  <div class="empty" id="evEmpty">Analyse a farm first.</div>
+  <div class="empty" id="evEmpty">Check your farm at the top first.</div>
 </div></section>
 
 <style>
@@ -223,9 +231,9 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700
 @media(max-width:800px){.meth{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="method"><div class="wrap">
-  <p class="kicker">05 · METHOD</p>
-  <h2>Method</h2>
-  <p class="lede">Every number on this page is computed in your browser from public data, with methods you can check.</p>
+  <p class="kicker">05 · HOW IT WORKS</p>
+  <h2>How it works</h2>
+  <p class="lede">In short: we take the real weather for every day since 1981 at your farm, check each year against what your crop can handle, and count the bad years. Everything runs in your browser from public data. The details are below for anyone who wants to check our work.</p>
   <div class="meth">
     <div><h3>Weather data</h3><p>Daily minimum and maximum temperature, precipitation and FAO-56 reference evapotranspiration from the ECMWF ERA5 / ERA5-Land reanalysis, served by the Open-Meteo historical weather API for the exact point you pick (roughly a 9–25 km grid, adjusted for elevation). Reanalysis smooths local extremes: frost pockets and valley floors run colder than the grid cell.</p></div>
     <div><h3>Spring frost model (tree fruit)</h3><p>Buds develop with heat. Each day, growing degree-days (base 42 °F, summed from March 1, as MSU Enviroweather does) decide the bud stage, using stage timings read from MSU Northwest Michigan Horticulture Research Center records. The share of buds killed that night follows a logistic curve through the published 10% and 90% kill temperatures for that stage (MSU / WSU Extension tables), and survival multiplies across the season. Entering your own bloom date rescales the stage timings to your orchard. Checked against history: see the validation note below.</p></div>
