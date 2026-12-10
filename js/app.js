@@ -34,29 +34,111 @@ $("y0").value = 1981; $("y1").value = lastYear;
 $("examples").innerHTML = EXAMPLES.map((e, i) => `<button type="button" class="chip" data-i="${i}">${esc(e.t)}</button>`).join("");
 $("examples").addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return; const x = EXAMPLES[+b.dataset.i];
-  setPoint(x.lat, x.lon, x.t.split(" · ")[0]); cropSel.value = x.crop; $("bloom").value = ""; analyse();
+  if (S.field) clearField(); setPoint(x.lat, x.lon, x.t.split(" · ")[0]); cropSel.value = x.crop; $("bloom").value = ""; analyse();
 });
 
 /* ---------- map ---------- */
-let map = null, marker = null;
+let map = null, marker = null, fieldLayer = null, vertexLayer = null, mode = "pin", draft = [];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 try {
   map = L.map("map", { scrollWheelZoom: false, zoomControl: false, attributionControl: true }).setView([38.5, -88], window.innerWidth < 860 ? 3 : 5);
   L.control.zoom({ position: "bottomleft" }).addTo(map);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }).addTo(map);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, opacity: .8 }).addTo(map);
-  map.on("mousemove", e => { $("hudBR").textContent = `LAT ${e.latlng.lat.toFixed(4)} · LON ${e.latlng.lng.toFixed(4)}`; });
-  map.on("click", e => { setPoint(e.latlng.lat, e.latlng.lng, ""); msg("Farm found. Pick your crop and press Check my farm."); });
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics · Places &copy; OpenStreetMap" }).addTo(map);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, opacity: .8 }).addTo(map);
+  vertexLayer = L.layerGroup().addTo(map);
+  map.on("mousemove", e => { if (mode !== "draw") $("hudBR").textContent = `LAT ${e.latlng.lat.toFixed(4)} · LON ${e.latlng.lng.toFixed(4)}`; });
+  map.on("click", e => {
+    if (mode === "draw") { draft.push([e.latlng.lat, e.latlng.lng]); drawDraft(); return; }
+    setPoint(e.latlng.lat, e.latlng.lng, "", { fly: false }); nameSpot(); msg("Pin dropped. Drag it to adjust, or draw your field outline.");
+  });
 } catch (e) { $("map").innerHTML = '<p class="small" style="padding:20px">Map could not load. Search for a place instead.</p>'; }
-function setPoint(lat, lon, label) {
-  S.lat = +(+lat).toFixed(4); S.lon = +(+lon).toFixed(4); S.label = label || `${S.lat.toFixed(3)}, ${S.lon.toFixed(3)}`;
-  $("place").value = S.label; $("coords").textContent = `${S.lat.toFixed(3)}°, ${S.lon.toFixed(3)}°`;
+
+function setPoint(lat, lon, label, o) {
+  const opt = o || {};
+  S.lat = +(+lat).toFixed(5); S.lon = +(+lon).toFixed(5); S.label = label || `Pinned spot ${S.lat.toFixed(3)}, ${S.lon.toFixed(3)}`;
+  $("place").value = S.label; $("coords").textContent = `${S.lat.toFixed(4)}°, ${S.lon.toFixed(4)}°`;
   $("hudTR").innerHTML = `TARGET ACQUIRED<br>${esc(S.label.toUpperCase())}`;
   $("hudBR").textContent = `LAT ${S.lat.toFixed(4)} · LON ${S.lon.toFixed(4)}`;
-  if (map) { const icon = L.divIcon({ className: "", html: '<div class="reticle"></div>', iconSize: [0, 0] });
-    if (marker) marker.setLatLng([S.lat, S.lon]); else marker = L.marker([S.lat, S.lon], { icon, keyboard: false }).addTo(map);
-    const z = 12, wide = window.innerWidth > 860, pt = map.project([S.lat, S.lon], z).subtract([wide ? map.getSize().x * 0.22 : 0, wide ? 0 : -map.getSize().y * 0.18]);
-    map.flyTo(map.unproject(pt, z), z, { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1.6 }); }
+  if (!map) return;
+  const icon = L.divIcon({ className: "", html: '<div class="reticle"></div>', iconSize: [0, 0] });
+  if (marker) marker.setLatLng([S.lat, S.lon]);
+  else { marker = L.marker([S.lat, S.lon], { icon, draggable: true, keyboard: false, title: "Drag to move your farm pin" }).addTo(map);
+    marker.on("dragend", () => { const ll = marker.getLatLng(); setPoint(ll.lat, ll.lng, "", { fly: false }); nameSpot(); msg("Pin moved."); }); }
+  if (opt.fly !== false) {
+    const z = opt.zoom || 14, wide = window.innerWidth > 860, pt = map.project([S.lat, S.lon], z).subtract([wide ? map.getSize().x * 0.22 : 0, wide ? 0 : -map.getSize().y * 0.18]);
+    map.flyTo(map.unproject(pt, z), z, { duration: reduced ? 0 : 1.6 });
+  }
 }
+/* friendly place name for a dropped pin (OpenStreetMap Nominatim, light use) */
+async function nameSpot() {
+  const lat = S.lat, lon = S.lon;
+  try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=12&accept-language=en`);
+    const j = await r.json(), a = j.address || {}, town = a.village || a.town || a.city || a.hamlet || a.county, st = a.state;
+    if (town && lat === S.lat && lon === S.lon) setPoint(lat, lon, `Near ${town}${st ? ", " + st : ""}`, { fly: false });
+  } catch (e) {}
+}
+
+/* ---------- field outline ---------- */
+function geodesicAcres(pts) {
+  const R = 6378137, d = Math.PI / 180; let a = 0;
+  for (let i = 0; i < pts.length; i++) { const [la1, lo1] = pts[i], [la2, lo2] = pts[(i + 1) % pts.length];
+    a += (lo2 - lo1) * d * (2 + Math.sin(la1 * d) + Math.sin(la2 * d)); }
+  return Math.abs(a * R * R / 2) / 4046.8564224;
+}
+function centroid(pts) { let x = 0, y = 0; for (const [la, lo] of pts) { x += la; y += lo; } return [x / pts.length, y / pts.length]; }
+function drawDraft() {
+  vertexLayer.clearLayers();
+  draft.forEach(([la, lo], i) => L.circleMarker([la, lo], { radius: i === 0 ? 7 : 5, color: "#fff", weight: 2, fillColor: i === 0 ? "#fc3d21" : "#4cc9f0", fillOpacity: 1 })
+    .on("click", ev => { if (i === 0 && draft.length >= 3) { L.DomEvent.stop(ev); finishField(); } }).addTo(vertexLayer));
+  if (draft.length > 1) L.polyline(draft.length > 2 ? [...draft, draft[0]] : draft, { color: "#4cc9f0", weight: 2, dashArray: "6 5" }).addTo(vertexLayer);
+  const ac = draft.length > 2 ? geodesicAcres(draft) : 0;
+  $("hudBR").textContent = draft.length > 2 ? `DRAWING · ${draft.length} CORNERS · ${f1(ac)} ACRES` : `DRAWING · ${draft.length} CORNER${draft.length === 1 ? "" : "S"} · TAP MORE`;
+  $("mFinish").disabled = draft.length < 3; $("mUndo").disabled = !draft.length;
+}
+function setMode(m) {
+  mode = m; document.querySelectorAll(".mtool").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
+  $("drawBar").hidden = m !== "draw"; $("map").classList.toggle("drawing", m === "draw");
+  if (map) { m === "draw" ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable(); }
+  if (m === "draw") {
+    draft = []; drawDraft();
+    if (map && map.getZoom() < 15) { const c = S.lat != null ? [S.lat, S.lon] : map.getCenter(); map.flyTo(c, 16, { duration: reduced ? 0 : 1.2 }); }
+    $("hudTR").innerHTML = "DRAW MODE<br>TAP EACH CORNER OF YOUR FIELD";
+    msg("Tap each corner of your field on the map. Tap the red first corner or press Done to close it.");
+  } else { vertexLayer && vertexLayer.clearLayers(); }
+}
+function showField(pts, fly) {
+  if (fieldLayer) map.removeLayer(fieldLayer);
+  fieldLayer = L.polygon(pts, { color: "#4cc9f0", weight: 2.5, fillColor: "#4cc9f0", fillOpacity: .18 }).addTo(map);
+  const ac = geodesicAcres(pts); S.field = pts; S.acres = ac;
+  $("fieldInfo").hidden = false;
+  $("fieldTxt").innerHTML = `<b>Your field:</b> <span class="num">${f1(ac)} acres</span> · ${pts.length} corners`;
+  $("pAc").value = Math.max(1, Math.round(ac));
+  if (fly) map.flyToBounds(fieldLayer.getBounds(), { padding: [60, 60], duration: reduced ? 0 : 1.2 });
+}
+function finishField() {
+  if (draft.length < 3) return;
+  const pts = draft.slice(); setMode("pin"); showField(pts, false);
+  const [la, lo] = centroid(pts); setPoint(la, lo, S.label && !S.label.startsWith("Pinned") ? S.label : "", { fly: false }); if (!S.label || S.label.startsWith("Pinned")) nameSpot();
+  store.set("field", pts);
+  msg(`Field saved: ${f1(S.acres)} acres. Pick your crop and press Check my farm.`);
+}
+function clearField() { if (fieldLayer) map.removeLayer(fieldLayer); fieldLayer = null; S.field = null; S.acres = null; $("fieldInfo").hidden = true; store.set("field", null); msg("Field outline removed."); }
+document.querySelectorAll(".mtool").forEach(b => b.addEventListener("click", () => {
+  const m = b.dataset.mode;
+  if (m === "locate") {
+    if (!navigator.geolocation) { msg("Your browser can't share location. Type a town instead."); return; }
+    msg("Finding your location…");
+    navigator.geolocation.getCurrentPosition(p => { setMode("pin"); setPoint(p.coords.latitude, p.coords.longitude, "", { zoom: 16 }); nameSpot(); msg("Found you. Drag the pin to your field, or draw its outline."); },
+      () => msg("Location not shared. You can type a town or tap the map instead."), { enableHighAccuracy: true, timeout: 12000 });
+    return;
+  }
+  setMode(m === mode && m === "draw" ? "pin" : m);
+}));
+$("mUndo").addEventListener("click", () => { draft.pop(); drawDraft(); });
+$("mFinish").addEventListener("click", finishField);
+$("mCancel").addEventListener("click", () => { setMode("pin"); msg("Drawing cancelled."); });
+$("fEdit").addEventListener("click", () => { setMode("draw"); if (S.field) { draft = S.field.slice(); drawDraft(); } document.getElementById("map").scrollIntoView({ block: "nearest" }); });
+$("fClear").addEventListener("click", clearField);
 
 /* ---------- place search (Open-Meteo geocoding) ---------- */
 let gTimer = null;
@@ -68,7 +150,7 @@ $("place").addEventListener("input", () => {
       const j = await r.json(), res = j.results || [];
       $("sugg").innerHTML = res.map((p, i) => `<li><button type="button" data-i="${i}">${esc(p.name)}${p.admin2 ? ", " + esc(p.admin2) : ""}, ${esc(p.admin1 || "")}</button></li>`).join("") || '<li class="small" style="padding:10px">No US match — try a nearby town or click the map.</li>';
       $("sugg").hidden = false; $("sugg").onclick = e => { const b = e.target.closest("button"); if (!b) return; const p = res[+b.dataset.i];
-        setPoint(p.latitude, p.longitude, `${p.name}, ${p.admin1 || ""}`); $("sugg").hidden = true; };
+        if (S.field) clearField(); setPoint(p.latitude, p.longitude, `${p.name}, ${p.admin1 || ""}`); $("sugg").hidden = true; msg("Town found. Zoom in and drag the pin onto your field, or draw its outline."); };
     } catch (e) { $("sugg").hidden = true; }
   }, 300);
 });
@@ -356,6 +438,7 @@ const tick = () => { const d = new Date(); $("utc").textContent = d.toISOString(
 tick(); setInterval(tick, 1000);
 
 /* ---------- restore last farm ---------- */
+try { const fp = store.get("field"); if (map && Array.isArray(fp) && fp.length >= 3) showField(fp, false); } catch (e) {}
 const last = store.get("last");
 if (last && isFinite(last.lat)) { setPoint(last.lat, last.lon, last.label); if (C[last.crop]) cropSel.value = last.crop; $("bloom").value = last.bloom || ""; $("off").value = last.off || 0; msg("Last farm restored — press Analyse to run it again."); }
 }
