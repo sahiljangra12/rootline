@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/style.css?v=20">
+<link rel="stylesheet" href="css/style.css?v=22">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6a41'/%3E%3Cpath d='M5 22c6-3 16-3 22 0M5 17c6-3 16-3 22 0M16 6v8' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -36,14 +36,15 @@
 .live i{width:7px;height:7px;border-radius:50%;background:#35e07a;box-shadow:0 0 8px #35e07a;animation:blink 2.4s infinite}
 @keyframes blink{50%{opacity:.35}}
 @media(max-width:1380px){.live{display:none}}
-@media(max-width:1240px){.top nav a{font-size:12px;letter-spacing:.1em;padding:10px 9px}.brand b{font-size:19px;letter-spacing:.24em}.hud.tr{display:none}}
-@media(max-width:1040px) and (min-width:721px){.brand small{display:none}.top nav a{letter-spacing:.06em;padding:10px 7px}}
+@media(max-width:1480px){.top nav a{font-size:12px;letter-spacing:.1em;padding:10px 8px}}
+@media(max-width:1240px){.top nav a{font-size:12px;letter-spacing:.06em;padding:10px 6px}.brand b{font-size:19px;letter-spacing:.24em}.hud.tr{display:none}}
+@media(max-width:1100px) and (min-width:721px){.brand small{display:none}.brand b{font-size:17px;letter-spacing:.18em}.top nav a{letter-spacing:.03em;padding:10px 5px;font-size:11.5px}}
 @media(max-width:720px){.top .wrap{gap:4px;padding:10px 12px}.top nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}.top nav a{flex:none;font-size:12px;letter-spacing:.1em}}
 </style>
 <header class="top"><div class="wrap">
   <a class="brand" href="#"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#0b3d91"/><ellipse cx="20" cy="20" rx="19" ry="7" fill="none" stroke="#fc3d21" stroke-width="2.2" transform="rotate(-24 20 20)"/><path d="M9 25c6-3 16-3 22 0M10 20c6-3 15-3 20 0M20 9v8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span><b>Rootline</b><small>FARM CLIMATE OBSERVATORY</small></span></a>
   <span class="live"><i></i><span>ERA5 LINK · <span id="utc">--:--:-- UTC</span></span></span>
-  <nav aria-label="Sections"><a href="#today">This week</a><a href="#risk">Your risk</a><a href="#policy">Insurance cost</a><a href="#aid">Find help</a><a href="#evidence">Proof of damage</a><a href="#method">How it works</a></nav>
+  <nav aria-label="Sections"><a href="#today">This week</a><a href="#myfarm">My farm</a><a href="#risk">Your risk</a><a href="#policy">Insurance cost</a><a href="#aid">Find help</a><a href="#evidence">Proof of damage</a><a href="#method">How it works</a></nav>
 </div></header>
 
 <style>
@@ -114,7 +115,7 @@
 @keyframes pulse{0%{transform:scale(.9)}50%{transform:scale(1.08)}100%{transform:scale(.9)}}
 .leaflet-container{font:12px Barlow,sans-serif;background:#000}.leaflet-control-attribution{background:rgb(0 0 0/.6)!important;color:#aaa!important}.leaflet-control-attribution a{color:#ddd!important}
 .leaflet-bar a{background:rgb(0 0 0/.7)!important;color:#fff!important;border-color:rgb(255 255 255/.25)!important}
-@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);padding-top:96px}.mapcol{position:relative;top:0;height:58vh;min-height:360px;order:-1}.side{border-right:0;padding:24px 16px 32px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);padding-top:120px}.mapcol{position:relative;top:0;height:58vh;min-height:360px;order:-1}.side{border-right:0;padding:24px 16px 32px}
   .hud{display:none}.mtools{top:10px;left:10px;right:10px;flex-direction:row;justify-content:center;gap:6px}.mtool{min-height:42px;padding:6px 10px;font-size:11px;letter-spacing:.08em;gap:6px;white-space:nowrap}.mtool svg{width:15px;height:15px}
   .drawbar{left:10px;right:10px;transform:none;bottom:auto;top:60px;justify-content:center}.drawbar span{width:100%;text-align:center}.mctl{top:62px;right:10px}.mctl>button{width:42px;height:42px}.mctl>#mFull span{display:none}.mctl>#mFull{width:42px;padding:0;justify-content:center}.mctl>#mHome{display:none}.hero:has(#drawBar:not([hidden])) .mctl{display:none}.layermenu{right:50px}.hero.full .mapcol{height:calc(100svh - 96px)}}
 @media(max-width:420px){.crops{grid-template-columns:repeat(2,minmax(0,1fr))}.adv .row{grid-template-columns:minmax(0,1fr)}}
@@ -252,6 +253,49 @@ table.dec{border-collapse:separate;border-spacing:4px;min-width:860px}
 </div></section>
 
 <style>
+.pf{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;margin-top:22px;align-items:start}
+.pfform{padding:20px;display:grid;gap:16px}
+.pfform fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}.pfform legend{font:500 12px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}.pchips button{min-height:42px;padding:6px 12px;border:1px solid rgb(255 255 255/.18);background:transparent;color:#fff;border-radius:4px;font:500 14px Barlow,sans-serif;cursor:pointer}
+.pchips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff;font-weight:700}
+.pfform .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ticks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.ticks label{display:flex;gap:10px;align-items:center;font:500 15px Barlow,sans-serif;letter-spacing:0;color:var(--ink)}.ticks input{width:20px;min-height:20px}
+.pfbar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}.pfbar i{display:block;height:100%;background:#5be39a;transition:width .3s}
+.plan{display:grid;gap:18px}
+.plan h3{font:600 13px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.sg{padding:16px 18px;border-left:3px solid var(--c,#fff);background:var(--card);border-radius:0 6px 6px 0;margin-bottom:8px}
+.sg[data-p="1"]{--c:#ff6b4a}.sg[data-p="2"]{--c:var(--wheat)}.sg[data-p="3"]{--c:#7fb2ff}
+.sg b{display:block;font:600 18px Barlow,sans-serif}.sg .why{color:var(--muted);font-size:15px;margin-top:4px}.sg .do{margin-top:8px;font-size:16px}.sg a{font-size:14px;display:inline-block;margin-top:8px}
+.plantop{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+@media(max-width:900px){.pf{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:460px){.pfform .two,.ticks{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="myfarm"><div class="wrap">
+  <p class="kicker">02 · MY FARM</p>
+  <h2>Your personal farm plan</h2>
+  <p class="lede">Tell us a little about your farm. Rootline combines it with this week's forecast and your field's 45-year weather record, and writes suggestions for you: what to do this week, what to fix this season, how to protect your income, and which programs fit you. Everything stays on your device.</p>
+  <div class="pf">
+    <form class="card pfform" id="pfForm">
+      <div><span class="small">Profile <b id="pfPct">0%</b> complete. The more you fill in, the better the advice.</span><div class="pfbar"><i id="pfBarI" style="width:0"></i></div></div>
+      <fieldset><legend>What else do you grow or raise?</legend><div class="pchips" id="pfEnt"></div></fieldset>
+      <div class="two"><label for="pfAcres">Total acres farmed<input id="pfAcres" type="number" min="0" step="1" placeholder="e.g. 40"></label>
+        <label for="pfSales">Yearly farm sales ($)<input id="pfSales" type="number" min="0" step="1000" placeholder="e.g. 150000"></label></div>
+      <div class="two"><label for="pfIrr">Irrigation<select id="pfIrr"><option value="">Choose…</option><option value="none">None</option><option value="some">Some fields</option><option value="all">All fields</option></select></label>
+        <label for="pfProt">Frost protection<select id="pfProt"><option value="">Choose…</option><option value="nofrost">None</option><option value="wind">Wind machine</option><option value="sprinkler">Overhead sprinklers</option><option value="covers">Row covers</option><option value="heaters">Heaters</option></select></label></div>
+      <div class="two"><label for="pfSoil">After heavy rain, my ground…<select id="pfSoil"><option value="">Choose…</option><option value="good">Drains well</option><option value="some">Is sometimes waterlogged</option><option value="often">Is often waterlogged</option></select></label>
+        <label for="pfIns">Insurance I have now<select id="pfIns"><option value="">Choose…</option><option value="none">None</option><option value="crop">Crop insurance</option><option value="nap">NAP</option><option value="wfrp">Whole-Farm or Micro Farm</option><option value="unsure">Not sure</option></select></label></div>
+      <div class="two"><label for="pfYears">Years farming<select id="pfYears"><option value="">Choose…</option><option value="new">Less than 3</option><option value="mid">3 to 10</option><option value="old">More than 10</option></select></label>
+        <label for="pfSell">I mostly sell<select id="pfSell"><option value="">Choose…</option><option value="wholesale">Wholesale / to a buyer</option><option value="direct">Direct: markets, CSA, stand</option><option value="both">Both</option></select></label></div>
+      <fieldset><legend>Also true for me</legend><div class="ticks">
+        <label><input type="checkbox" id="pfSpray"> I spray my crops</label><label><input type="checkbox" id="pfCrew"> I have hired workers</label>
+        <label><input type="checkbox" id="pfOrganic"> I farm organically</label><label><input type="checkbox" id="pfVet"> I'm a military veteran</label></div></fieldset>
+      <fieldset><legend>What worries you most?</legend><div class="pchips" id="pfWorry"></div></fieldset>
+    </form>
+    <div class="plan" id="plan" aria-live="polite"><p class="empty">Find your farm and press Get my farm plan at the top, then fill in a few details here.</p></div>
+  </div>
+</div></section>
+
+<style>
 .mission{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;margin:26px 0 8px;padding:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .gauge{position:relative;width:clamp(170px,20vw,220px);aspect-ratio:1}.gauge svg{width:100%;height:100%}
 #gArc{transition:stroke-dasharray 1.4s cubic-bezier(.2,.8,.2,1)}
@@ -283,7 +327,7 @@ table.dec{border-collapse:separate;border-spacing:4px;min-width:860px}
 @media(max-width:480px){.kpis{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="risk"><div class="wrap">
-  <p class="kicker">02 · LONG-TERM RISK</p>
+  <p class="kicker">03 · LONG-TERM RISK</p>
   <h2>Your long-term weather risk</h2>
   <div class="mission" id="mission" hidden>
     <div class="gauge"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="84" fill="none" stroke="rgb(255 255 255/.1)" stroke-width="10"/><circle id="gArc" cx="100" cy="100" r="84" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 528" transform="rotate(-90 100 100)"/></svg>
@@ -313,7 +357,7 @@ table.dec{border-collapse:separate;border-spacing:4px;min-width:860px}
 @media(max-width:480px){.stats{gap:6px}.stats div{padding:8px}.stats b{font-size:20px}.stats span{font-size:11px}}
 </style>
 <section class="band" id="policy"><div class="wrap">
-  <p class="kicker">03 · INSURANCE COST</p>
+  <p class="kicker">04 · INSURANCE COST</p>
   <h2>What would weather insurance cost?</h2>
   <p class="lede">Some insurance pays out automatically when the weather turns bad, with no inspector visit and no long wait. Choose the danger and how much you'd want paid per acre. We replay every year of your farm's weather to estimate a fair yearly price.</p>
   <div class="pd" id="pdBody" hidden>
@@ -356,7 +400,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700
 @media(max-width:900px){.aid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="aid"><div class="wrap">
-  <p class="kicker">04 · FIND HELP</p>
+  <p class="kicker">05 · FIND HELP</p>
   <h2>Money and help you may qualify for</h2>
   <p class="lede">Many small farms miss government help they could get. Answer five quick questions to see which USDA programs fit you. If you've had a loss, we show which deadlines are already counting down.</p>
   <div class="aid">
@@ -385,7 +429,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700
 @media(max-width:900px){.ev{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="evidence"><div class="wrap">
-  <p class="kicker">05 · PROOF OF DAMAGE</p>
+  <p class="kicker">06 · PROOF OF DAMAGE</p>
   <h2>Proof of bad weather for your claim</h2>
   <p class="lede">Had a frost, heat wave or storm? Pick the date. We pull the weather at your farm for that week and show how unusual it was compared with every other year. Copy it into your insurance claim or USDA application.</p>
   <div class="ev" id="evBody" hidden>
@@ -401,7 +445,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700
 @media(max-width:800px){.meth{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="method"><div class="wrap">
-  <p class="kicker">06 · HOW IT WORKS</p>
+  <p class="kicker">07 · HOW IT WORKS</p>
   <h2>How it works</h2>
   <p class="lede">In short: we take the real weather for every day since 1981 at your farm, check each year against what your crop can handle, and count the bad years. Everything runs in your browser from public data. The details are below for anyone who wants to check our work.</p>
   <div class="meth">
@@ -445,10 +489,11 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 </div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/crops.js?v=20"></script>
-<script src="js/programs.js?v=20"></script>
-<script src="js/engine.js?v=20"></script>
-<script src="js/today.js?v=20"></script>
-<script src="js/app.js?v=20"></script>
+<script src="js/crops.js?v=22"></script>
+<script src="js/programs.js?v=22"></script>
+<script src="js/engine.js?v=22"></script>
+<script src="js/today.js?v=22"></script>
+<script src="js/profile.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
 </body>
 </html>

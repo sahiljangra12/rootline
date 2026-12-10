@@ -256,7 +256,7 @@ async function analyse() {
     if (S.userBloom != null) S.scale = RL.calibrate(S.D, S.years, c, S.userBloom);
     msg(`Modelling ${S.years.length} seasons…`, 98);
     await new Promise(r => setTimeout(r, 30));
-    renderRisk(); if (S.F) renderToday(); stage = 4; seq(4, "run"); await new Promise(r => setTimeout(r, 60));
+    renderRisk(); if (S.F) renderToday(); else renderPlan(); stage = 4; seq(4, "run"); await new Promise(r => setTimeout(r, 60));
     setupPolicy(); setupEvidence(); seq(6, "ok"); $("st3s").textContent = "MISSION COMPLETE";
     if (!$("welcome").hidden) $("welcomeTxt").textContent = `Welcome back, ${farmName()}. Your week is ready below.`;
     msg(`Your farm plan is ready below: this week's decisions plus ${S.years.length} years of risk history.`);
@@ -306,9 +306,9 @@ function renderToday() {
   const bits = [], fr = cnt("frost", ["bad", "warn"]), sp = cnt("spray", ["good"]), fe = cnt("fert", ["bad"]), wa = cnt("water", ["bad"]), he = cnt("heat", ["bad", "warn"]);
   if (fr) bits.push(`${fr} cold night${fr > 1 ? "s" : ""} to watch`); bits.push(sp ? `${sp} good spray day${sp > 1 ? "s" : ""}` : "no good spray days");
   if (fe) bits.push("heavy rain coming, so hold fertilizer"); if (wa) bits.push("crops getting dry"); if (he) bits.push("hot days for your crew");
-  $("greet").hidden = false; $("greet").textContent = `${hello}, ${name}. This week: ${bits.join(", ")}.`;
+  $("greet").hidden = false; S.greetBase = `${hello}, ${name}. This week: ${bits.join(", ")}.`; $("greet").textContent = S.greetBase;
   $("acts").hidden = false; S.briefText = [$("greet").textContent, ...brief.map(b => b.t)];
-  renderDiary();
+  renderDiary(); renderPlan();
   $("todayFor").textContent = `${S.label} · ${c.name}${ctx.stageFor && ctx.stageFor(F.fc[0].date) ? " · bud stage: " + ctx.stageFor(F.fc[0].date)[1] : ""}`;
 }
 $("decTbl").addEventListener("click", e => { const b = e.target.closest(".dc"); if (!b || !S.todayRows) return;
@@ -367,6 +367,62 @@ $("diaryCopy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(txt); $("diaryCopy").textContent = "Copied"; } catch (e) { $("diaryCopy").textContent = "Couldn't copy"; }
   setTimeout(() => $("diaryCopy").textContent = "Copy my diary", 2000);
 });
+
+/* ---------- my farm profile & personal plan ---------- */
+const PF = PROFILE;
+$("pfEnt").innerHTML = PF.ENTERPRISES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join("");
+$("pfWorry").innerHTML = PF.WORRIES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join("");
+const pfSel = { irr: "pfIrr", prot: "pfProt", soil: "pfSoil", ins: "pfIns", years: "pfYears", sell: "pfSell", acres: "pfAcres", sales: "pfSales" };
+const pfChk = { spray: "pfSpray", crew: "pfCrew", organic: "pfOrganic", vet: "pfVet" };
+function readProfile() {
+  const p = {}; for (const [k, id] of Object.entries(pfSel)) p[k] = $(id).value;
+  for (const [k, id] of Object.entries(pfChk)) p[k] = $(id).checked;
+  p.ent = [...$("pfEnt").querySelectorAll("[aria-pressed=true]")].map(b => b.dataset.k);
+  p.worry = [...$("pfWorry").querySelectorAll("[aria-pressed=true]")].map(b => b.dataset.k);
+  if (p.prot === "nofrost") p.prot = "";
+  return p;
+}
+function writeProfile(p) {
+  if (!p) return;
+  for (const [k, id] of Object.entries(pfSel)) if (p[k] != null) $(id).value = k === "prot" && p[k] === "" && p._protSet ? "nofrost" : p[k];
+  for (const [k, id] of Object.entries(pfChk)) $(id).checked = !!p[k];
+  $("pfEnt").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (p.ent || []).includes(b.dataset.k)));
+  $("pfWorry").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (p.worry || []).includes(b.dataset.k)));
+}
+function profileChanged() {
+  const p = readProfile(); p._protSet = $("pfProt").value === "nofrost"; store.set("profile", p);
+  const pc = PF.completeness({ ...p, prot: $("pfProt").value }); $("pfPct").textContent = pc + "%"; $("pfBarI").style.width = pc + "%";
+  prefillAid(p); renderPlan();
+}
+["pfEnt", "pfWorry"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); profileChanged(); }));
+$("pfForm").addEventListener("input", profileChanged); $("pfForm").addEventListener("submit", e => e.preventDefault());
+function prefillAid(p) {
+  const ent = p.ent || [], c = C[S.crop || cropSel.value];
+  $("aFruit").checked = c.group === "fruit" || ent.includes("trees") || ent.includes("berries") || ent.includes("nursery");
+  $("aAnnual").checked = c.group === "field" || ent.includes("veg") || ent.includes("grain");
+  $("aLive").checked = ent.includes("livestock") || ent.includes("poultry"); $("aGraze").checked = ent.includes("hay") || ent.includes("livestock"); $("aBees").checked = ent.includes("bees");
+  if (p.sales) $("aRev").value = p.sales;
+  if (p.ins) $("aPol").value = p.ins === "crop" ? "yes" : p.ins === "unsure" || p.ins === "none" ? "unsure" : $("aPol").value;
+  renderAid();
+}
+function renderPlan() {
+  if (!S.F && !S.P) return;
+  const p = readProfile(), c = C[S.crop];
+  if (!$("pfAcres").value && S.acres) $("pfAcres").value = Math.round(S.acres);
+  const n = S.years ? S.years.length : 0;
+  const perils = (S.P || []).map(x => { const t = trendText(x); return { id: x.id, name: x.name, level: x.level, share: x.share,
+    oneIn: !x.nBad ? `not once in ${n} years` : n / x.nBad < 1.5 ? `in most years (${x.nBad} of ${n})` : `about 1 year in ${Math.round(n / x.nBad)}`, trend: t.sig === "clear trend" && t.worse }; });
+  const sg = PF.suggest({ ...p, spray: p.spray }, { crop: c.name, cropGroup: c.group, perils, week: S.todayRows || [], dayLabel: i => S.F ? new Date(S.F.fc[i].date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long" }) : "" });
+  const groups = [["week", "This week"], ["season", "This season"], ["income", "Protect your income"], ["money", "Money & programs for you"]];
+  const pc = PF.completeness({ ...p, prot: $("pfProt").value });
+  $("plan").innerHTML = `<div class="plantop"><p class="small">${sg.length} suggestion${sg.length === 1 ? "" : "s"} for ${esc(farmName())}${pc < 50 ? ". Fill in more of your profile for sharper advice." : "."}</p></div>` +
+    groups.map(([k, t]) => { const g = sg.filter(x => x.when === k); return g.length ? `<div><h3>${t}</h3>${g.map(x => `<div class="sg" data-p="${x.pri}"><b>${esc(x.title)}</b><p class="why">${esc(x.why)}</p><p class="do">${esc(x.todo)}</p>${x.link ? `<a href="${x.link}">${esc(x.linkText)} →</a>` : ""}</div>`).join("")}</div>` : ""; }).join("") ||
+    '<p class="empty">No suggestions yet. Fill in your profile on the left.</p>';
+  if (S.greetBase && sg[0]) $("greet").textContent = `${S.greetBase} Top tip: ${sg[0].title}.`;
+  if (S.greetBase) S.briefText = [$("greet").textContent, ...S.briefText.slice(1)];
+}
+writeProfile(store.get("profile"));
+{ const p0 = store.get("profile"); if (p0) { const pc = PF.completeness({ ...p0, prot: $("pfProt").value }); $("pfPct").textContent = pc + "%"; $("pfBarI").style.width = pc + "%"; } }
 
 /* ---------- peril definitions ---------- */
 function perils() {
@@ -444,6 +500,7 @@ function renderRisk() {
       " "
     : `We assume planting around ${dLabel(S.plant)}. Add your own planting date under More options.`;
 }
+function sparkPlanHook() { renderPlan(); }
 function spark(svg, p) {
   const draw = () => { const W = svg.clientWidth || 200, H = svg.clientHeight || 54, n = p.vals.length, mx = Math.max(...p.vals.map(Math.abs), 1e-9), bw = W / n;
     const base = p.vals.some(v => v < 0) ? H / 2 : H;
