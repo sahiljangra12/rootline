@@ -258,7 +258,7 @@ async function analyse() {
     await new Promise(r => setTimeout(r, 30));
     renderRisk(); if (S.F) renderToday(); stage = 4; seq(4, "run"); await new Promise(r => setTimeout(r, 60));
     setupPolicy(); setupEvidence(); seq(6, "ok"); $("st3s").textContent = "MISSION COMPLETE";
-    msg(`${S.years.length} seasons analysed (${S.years[0]}–${S.years.at(-1)}). Scroll down for your report.`);
+    msg(`Your farm plan is ready below: this week's decisions plus ${S.years.length} years of risk history.`);
     store.set("last", { lat: S.lat, lon: S.lon, label: S.label, crop: S.crop, bloom: $("bloom").value, off: $("off").value });
   } catch (err) {
     seq(stage, "err"); msg("Couldn't load weather: " + err.message + ".");
