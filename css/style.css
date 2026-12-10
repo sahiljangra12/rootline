@@ -1,0 +1,40 @@
+/* VOICE: plain-spoken, trustworthy farm-finance tool — a county extension office with a quant desk.
+   IDEA: a field survey sheet: one farm pinned on a map, its 45-year weather ledger, and the money that ledger implies.
+   PICTURE: a live map of the farm beside the search; every result is a year-by-year chart of that farm's own history.
+   COLOUR and TYPE: white ground, field green dominant, wheat gold support; frost blue / heat red / drought ochre / wet teal for perils. Archivo + Public Sans.
+   LAYOUT: sticky top bar; hero with search left, map right; then Risk, Policy, Aid, Evidence, Method bands at 1240px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d1310);--ink:light-dark(#13201a,#e6eee8);--muted:light-dark(#566a5e,#9db2a5);
+  --line:light-dark(#e2e8e3,#24302a);--card:light-dark(#ffffff,#141c18);--soft:light-dark(#f1f6f2,#18231d);
+  --field:light-dark(#1d6a41,#5cc58a);--fieldInk:light-dark(#ffffff,#08140d);--wheat:light-dark(#c9930f,#e8b93f);
+  --frost:light-dark(#2b67d6,#7fa8ff);--heat:light-dark(#d1432a,#ff8a72);--dry:light-dark(#b0741a,#e8b36a);--wet:light-dark(#178a7d,#5fd1c2);
+  --shadow:0 1px 2px rgb(0 0 0/.05),0 8px 24px rgb(16 40 28/.07);--r:14px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Public Sans",sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3vw,36px);font-weight:800;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+p{margin:0}
+a{color:var(--field)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px);border-top:1px solid var(--line)}
+.lede{color:var(--muted);font-size:17px;max-width:68ch;margin-top:10px}
+.small{font-size:13px;color:var(--muted)}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scroll,pre{overflow-x:auto}code{overflow-wrap:anywhere}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--field) 45%,transparent);outline-offset:2px}
+.btn{min-height:44px;border:0;border-radius:10px;padding:10px 18px;background:var(--field);color:var(--fieldInk);font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:wait}
+label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}td.r,th.r{text-align:right}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}

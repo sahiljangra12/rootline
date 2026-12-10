@@ -1,0 +1,335 @@
+/* Rootline UI — wires the engine (js/engine.js) to the page. */
+{
+const $ = id => document.getElementById(id);
+const C = window.CROPS, RL = window.RL;
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const todayStr = () => new Date().toLocaleDateString("en-CA");
+const f0 = v => (isFinite(v) ? Math.round(v).toLocaleString("en-US") : "—");
+const f1 = v => (isFinite(v) ? (+v).toFixed(1) : "—");
+const f2 = v => (isFinite(v) ? (+v).toFixed(2) : "—");
+const money = v => (isFinite(v) ? "$" + Math.round(v).toLocaleString("en-US") : "—");
+const store = { get(k) { try { return JSON.parse(localStorage.getItem("rootline:" + k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem("rootline:" + k, JSON.stringify(v)); } catch (e) {} } };
+
+const S = { lat: null, lon: null, label: "", D: null, years: [], crop: "apple", cache: {} };
+const EXAMPLES = [
+  { t: "Smithsburg, MD · apples", lat: 39.655, lon: -77.573, crop: "apple" },
+  { t: "Fort Valley, GA · peaches", lat: 32.553, lon: -83.887, crop: "peach" },
+  { t: "Traverse City, MI · tart cherries", lat: 44.763, lon: -85.621, crop: "tartcherry" },
+  { t: "Wenatchee, WA · apples", lat: 47.423, lon: -120.31, crop: "apple" },
+  { t: "Ames, IA · corn", lat: 42.03, lon: -93.62, crop: "corn" },
+  { t: "Lubbock, TX · cotton", lat: 33.58, lon: -101.85, crop: "cotton" },
+  { t: "Salinas, CA · vegetables", lat: 36.68, lon: -121.66, crop: "tomato" },
+  { t: "Presque Isle, ME · potatoes", lat: 46.68, lon: -68.02, crop: "potato" }
+];
+
+/* ---------- form setup ---------- */
+const cropSel = $("crop");
+cropSel.innerHTML = ["fruit", "field"].map(g => `<optgroup label="${g === "fruit" ? "Tree fruit (spring frost model)" : "Field crops, vegetables, forage"}">` +
+  Object.entries(C).filter(([, c]) => c.group === g).map(([k, c]) => `<option value="${k}">${esc(c.name)}</option>`).join("") + "</optgroup>").join("");
+const lastYear = new Date().getFullYear() - 1;
+for (const id of ["y0", "y1"]) $(id).innerHTML = Array.from({ length: lastYear - 1960 + 1 }, (_, i) => 1960 + i).map(y => `<option>${y}</option>`).join("");
+$("y0").value = 1981; $("y1").value = lastYear;
+$("examples").innerHTML = EXAMPLES.map((e, i) => `<button type="button" class="chip" data-i="${i}">${esc(e.t)}</button>`).join("");
+$("examples").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return; const x = EXAMPLES[+b.dataset.i];
+  setPoint(x.lat, x.lon, x.t.split(" · ")[0]); cropSel.value = x.crop; $("bloom").value = ""; analyse();
+});
+
+/* ---------- map ---------- */
+let map = null, marker = null;
+try {
+  map = L.map("map", { scrollWheelZoom: false }).setView([39, -96], 4);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 17, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+  map.on("click", e => { setPoint(e.latlng.lat, e.latlng.lng, ""); msg("Location set. Choose a crop and press Analyse."); });
+} catch (e) { $("map").innerHTML = '<p class="small" style="padding:20px">Map could not load. Search for a place instead.</p>'; }
+function setPoint(lat, lon, label) {
+  S.lat = +(+lat).toFixed(4); S.lon = +(+lon).toFixed(4); S.label = label || `${S.lat.toFixed(3)}, ${S.lon.toFixed(3)}`;
+  $("place").value = S.label; $("coords").textContent = `${S.lat.toFixed(3)}°, ${S.lon.toFixed(3)}°`;
+  if (map) { if (marker) marker.setLatLng([S.lat, S.lon]); else marker = L.circleMarker([S.lat, S.lon], { radius: 9, color: "#fff", weight: 3, fillColor: "#1d6a41", fillOpacity: 1 }).addTo(map);
+    map.setView([S.lat, S.lon], Math.max(map.getZoom(), 8)); }
+}
+
+/* ---------- place search (Open-Meteo geocoding) ---------- */
+let gTimer = null;
+$("place").addEventListener("input", () => {
+  clearTimeout(gTimer); const q = $("place").value.trim(); if (q.length < 3) { $("sugg").hidden = true; return; }
+  gTimer = setTimeout(async () => {
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json&countryCode=US`);
+      const j = await r.json(), res = j.results || [];
+      $("sugg").innerHTML = res.map((p, i) => `<li><button type="button" data-i="${i}">${esc(p.name)}${p.admin2 ? ", " + esc(p.admin2) : ""}, ${esc(p.admin1 || "")}</button></li>`).join("") || '<li class="small" style="padding:10px">No US match — try a nearby town or click the map.</li>';
+      $("sugg").hidden = false; $("sugg").onclick = e => { const b = e.target.closest("button"); if (!b) return; const p = res[+b.dataset.i];
+        setPoint(p.latitude, p.longitude, `${p.name}, ${p.admin1 || ""}`); $("sugg").hidden = true; };
+    } catch (e) { $("sugg").hidden = true; }
+  }, 300);
+});
+document.addEventListener("click", e => { if (!e.target.closest(".sugg")) $("sugg").hidden = true; });
+
+/* ---------- fetch weather with progress ---------- */
+function msg(t, pct) { $("msg").textContent = t; const b = $("bar"); b.hidden = pct == null; if (pct != null) b.firstElementChild.style.width = pct + "%"; }
+async function getWeather(lat, lon, y0) {
+  const end = new Date(Date.now() - 7 * 864e5).toLocaleDateString("en-CA"), key = `${lat},${lon},${y0}`;
+  if (S.cache[key]) return S.cache[key];
+  const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${y0}-01-01&end_date=${end}` +
+    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration&timezone=auto`;
+  let res;
+  for (let tries = 0; ; tries++) {
+    res = await fetch(url);
+    if (res.status !== 429 || tries >= 2) break;
+    for (let s = 65; s > 0; s--) { msg(`The free weather service is busy (per-minute limit). Retrying in ${s} s…`, 2); await new Promise(r => setTimeout(r, 1000)); }
+  }
+  if (!res.ok) throw new Error(res.status === 429 ? "the free weather service limit was reached; try again in a few minutes" : "weather service answered " + res.status);
+  const expect = (new Date().getFullYear() - y0 + 1) * 365 * 4 * 6; /* rough byte estimate */
+  const rd = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length;
+    msg(`Downloading ${Math.round(got / 1024).toLocaleString()} KB of daily weather…`, Math.min(95, 100 * got / expect)); }
+  const json = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+  if (!json.daily) throw new Error(json.reason || "No data for this point");
+  return (S.cache[key] = RL.parseDaily(json));
+}
+function parseMD(s) { const m = /^(\d{1,2})[-/](\d{1,2})$/.exec((s || "").trim()); if (!m) return null; const mo = +m[1], d = +m[2];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null; return Math.round((Date.UTC(2001, mo - 1, d) - Date.UTC(2001, 0, 1)) / 864e5) + 1; }
+
+$("finder").addEventListener("submit", e => { e.preventDefault(); analyse(); });
+async function analyse() {
+  if (S.lat == null) { msg("Pick a place from the search list or click the map first."); $("place").focus(); return; }
+  S.crop = cropSel.value; const c = C[S.crop], y0 = +$("y0").value, y1 = +$("y1").value;
+  if (y1 - y0 < 9) { msg("Use at least 10 years."); return; }
+  const md = parseMD($("bloom").value); if ($("bloom").value.trim() && md == null) { msg("Write the date as month-day, e.g. 04-25."); return; }
+  S.userBloom = c.group === "fruit" ? md : null; S.scale = 1; S.off = Math.max(0, Math.min(10, +$("off").value || 0)); S.plant = c.group === "field" ? (md ?? c.plantDOY) : null;
+  $("go").disabled = true;
+  try {
+    msg("Contacting the weather archive…", 3);
+    S.D = await getWeather(S.lat, S.lon, y0);
+    S.years = RL.completeYears(S.D).filter(y => y >= y0 && y <= y1);
+    if (S.userBloom != null) S.scale = RL.calibrate(S.D, S.years, c, S.userBloom);
+    msg(`Modelling ${S.years.length} seasons…`, 98);
+    await new Promise(r => setTimeout(r, 30));
+    renderRisk(); setupPolicy(); setupEvidence();
+    msg(`${S.label}: ${S.years.length} seasons analysed (${S.years[0]}–${S.years.at(-1)}), grid elevation ${f0(S.D.elev * 3.281)} ft.`);
+    store.set("last", { lat: S.lat, lon: S.lon, label: S.label, crop: S.crop, bloom: $("bloom").value, off: $("off").value });
+    if (location.hash !== "#risk") document.getElementById("risk").scrollIntoView();
+  } catch (err) {
+    msg("Couldn't load weather: " + err.message + ". If you opened this page inside a preview that blocks outside data, open it on its own site.");
+  } finally { $("go").disabled = false; }
+}
+
+/* ---------- peril definitions ---------- */
+function perils() {
+  const c = C[S.crop], P = [];
+  if (c.group === "fruit") P.push({ id: "frost", name: "Spring frost", color: "--frost", key: "frostKill", opt: { crop: c, scale: S.scale, off: S.off }, unit: "% buds killed", tu: "pts", dir: "above", fmt: f0,
+    desc: "Estimated share of blossom buds killed by spring freezes" });
+  else P.push({ id: "frost", name: "Late frost", color: "--frost", key: "frostAfterPlant", opt: { plant: S.plant }, unit: "frost days", tu: "days", dir: "above", fmt: f1,
+    desc: `Nights at or below 32 °F in the 45 days after ${dLabel(S.plant)}` });
+  P.push({ id: "dry", name: "Drought", color: "--dry", key: "water", opt: { m1: c.dry.months[0], m2: c.dry.months[1] }, unit: "in water balance", tu: "in", dir: "below", fmt: f1,
+    desc: `Rain minus crop water demand, ${MON[c.dry.months[0] - 1]}–${MON[c.dry.months[1] - 1]}` });
+  P.push({ id: "heat", name: "Heat stress", color: "--heat", key: "hot", opt: { m1: c.heat.months[0], m2: c.heat.months[1], thr: c.heat.f }, unit: "hot days", tu: "days", dir: "above", fmt: f1,
+    desc: `Days at or above ${c.heat.f} °F, ${MON[c.heat.months[0] - 1]}–${MON[c.heat.months[1] - 1]}` });
+  P.push({ id: "wet", name: "Downpours", color: "--wet", key: "wet3", opt: { m1: c.wet.months[0], m2: c.wet.months[1] }, unit: "in, wettest 3 days", tu: "in", dir: "above", fmt: f2,
+    desc: `Heaviest three-day rainfall, ${MON[c.wet.months[0] - 1]}–${MON[c.wet.months[1] - 1]}` });
+  for (const p of P) { p.vals = RL.series(S.D, S.years, p.key, p.opt); p.fit = RL.ols(S.years, p.vals); }
+  return P;
+}
+function dLabel(doy) { const d = new Date(Date.UTC(2001, 0, doy)); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}`; }
+function trendText(p) {
+  const per = p.fit.b * 10, sig = p.fit.p < 0.05 ? "clear trend" : p.fit.p < 0.1 ? "weak signal" : "no clear trend";
+  const worse = p.dir === "above" ? per > 0 : per < 0;
+  return { per, sig, worse, txt: `${per >= 0 ? "+" : "−"}${p.fmt(Math.abs(per))} ${p.tu} per decade · ${sig} (p ${p.fit.p < 0.001 ? "< 0.001" : "= " + p.fit.p.toFixed(3)})` };
+}
+
+/* ---------- risk report ---------- */
+let current = null;
+function renderRisk() {
+  const P = perils(), n = S.years.length, c = C[S.crop]; S.P = P;
+  $("riskEmpty").hidden = true; $("riskBody").hidden = false;
+  $("kpis").innerHTML = P.map(p => {
+    let big, line;
+    if (p.id === "frost" && c.group === "fruit") { const bad = p.vals.filter(v => v >= 50).length; big = `${bad} of ${n}`; line = `springs lost half or more of the buds. Average loss ${f0(RL.mean(p.vals))}%.`; }
+    else if (p.id === "frost") { const any = p.vals.filter(v => v > 0).length; big = `${any} of ${n}`; line = `seasons had a freeze after ${dLabel(S.plant)}.`; }
+    else { const g = RL.gumbel(p.vals, p.dir === "below" ? "min" : "max"); big = p.fmt(RL.mean(p.vals)); line = `${p.unit} in an average year; 1-in-10-year: ${p.fmt(g.rl(10))}.`; }
+    const t = trendText(p);
+    return `<div class="card kpi" style="--c:var(${p.color})"><h3>${p.name}</h3><p class="big num">${big}</p><p>${line}</p>
+      <p class="small" style="margin-top:6px;color:${t.sig !== "no clear trend" && t.worse ? "var(--heat)" : "var(--muted)"}">${esc(t.txt)}</p><div class="spark" data-id="${p.id}"><svg></svg></div></div>`;
+  }).join("");
+  for (const p of P) spark($("kpis").querySelector(`[data-id=${p.id}] svg`), p);
+  $("tabs").innerHTML = P.map((p, i) => `<button class="tab" role="tab" aria-selected="${i === 0}" data-i="${i}">${p.name}</button>`).join("");
+  $("tabs").onclick = e => { const b = e.target.closest(".tab"); if (!b) return; [...$("tabs").children].forEach(x => x.setAttribute("aria-selected", x === b)); showMain(P[+b.dataset.i]); };
+  showMain(P[0]);
+  /* headline */
+  const fr = P[0], worsening = P.filter(p => { const t = trendText(p); return t.sig === "clear trend" && t.worse; });
+  let h = c.group === "fruit"
+    ? `At ${esc(S.label)}, spring frost would have killed half or more of the ${c.noun} blossom buds in ${fr.vals.filter(v => v >= 50).length} of ${n} seasons (${S.years[0]}–${S.years.at(-1)}).`
+    : `At ${esc(S.label)}, ${c.noun} fields saw an average of ${f1(P[2].vals.reduce((a, b) => a + b, 0) / n)} days at or above ${c.heat.f} °F in ${MON[c.heat.months[0] - 1]}–${MON[c.heat.months[1] - 1]}.`;
+  h += worsening.length ? ` ${worsening.map(p => p.name).join(" and ")} ${worsening.length > 1 ? "are" : "is"} getting worse here, with a statistically clear trend.` : " None of the four hazards shows a statistically clear worsening trend here.";
+  $("headline").innerHTML = h;
+  $("riskNote").textContent = c.group === "fruit"
+    ? `Bud stages advance with heat (growing degree-days base 42 °F from March 1), so a warm March puts buds at risk early. Median estimated full bloom here: ${dLabel(Math.round(RL.quantile(S.years.map(y => RL.estimateBloomDOY(S.D, y, c, S.scale) ?? 181), 0.5)))}` +
+      (S.userBloom != null ? ` (calibrated to your bloom date, ${dLabel(S.userBloom)}).` : ". If your orchard usually blooms on a different date, enter it above to calibrate.") + (S.off ? ` Orchard nights set ${S.off} °F colder than the weather grid.` : "") +
+      " "
+    : `Late-frost window starts ${dLabel(S.plant)}; enter your own planting date above to change it.`;
+}
+function spark(svg, p) {
+  const draw = () => { const W = svg.clientWidth || 200, H = svg.clientHeight || 54, n = p.vals.length, mx = Math.max(...p.vals.map(Math.abs), 1e-9), bw = W / n;
+    const base = p.vals.some(v => v < 0) ? H / 2 : H;
+    svg.innerHTML = p.vals.map((v, i) => { const h = Math.abs(v) / mx * (base === H ? H - 2 : H / 2 - 2), y = v >= 0 ? base - h : base;
+      return `<rect x="${(i * bw + .5).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${Math.max(.5, h).toFixed(1)}" fill="var(${p.color})" opacity="${i >= n - 10 ? 1 : .55}"/>`; }).join("") +
+      (base !== H ? `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>` : ""); };
+  draw(); new ResizeObserver(draw).observe(svg);
+}
+const mainSvg = $("mainFig").querySelector("svg");
+const mainRO = new ResizeObserver(() => current && drawMain(current)); mainRO.observe(mainSvg);
+function showMain(p) { current = p; drawMain(p);
+  const half = Math.floor(p.vals.length / 2), a = RL.mean(p.vals.slice(0, half)), b = RL.mean(p.vals.slice(half));
+  $("mainLegend").innerHTML = `<span style="--c:var(${p.color})"><i></i>${esc(p.desc)} (${esc(p.unit)})</span><span style="--c:var(--ink)"><i style="height:2px"></i>Linear trend</span>` +
+    `<span>${S.years[0]}–${S.years[half - 1]} average <b class="num">${p.fmt(a)}</b> → ${S.years[half]}–${S.years.at(-1)} average <b class="num">${p.fmt(b)}</b></span>`; }
+function drawMain(p) {
+  const svg = mainSvg, W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const narrow = W < 520, m = { l: narrow ? 34 : 48, r: 10, t: 22, b: 26 }, iw = W - m.l - m.r, ih = H - m.t - m.b, n = p.vals.length;
+  let lo = Math.min(0, ...p.vals), hi = Math.max(...p.vals); if (hi === lo) hi = lo + 1; const pad = (hi - lo) * .08; hi += pad; if (lo < 0) lo -= pad;
+  const x = i => m.l + (i + .5) * iw / n, y = v => m.t + (hi - v) / (hi - lo) * ih, bw = Math.max(1, iw / n - (narrow ? 1 : 2));
+  const ticks = niceTicks(lo, hi, narrow ? 4 : 5);
+  let s = ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${fmtTick(t)}</text>`).join("");
+  const order = p.vals.map((v, i) => [p.dir === "below" ? -v : v, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(o => o[1]);
+  s += p.vals.map((v, i) => `<rect x="${x(i) - bw / 2}" y="${Math.min(y(v), y(0))}" width="${bw}" height="${Math.max(1, Math.abs(y(v) - y(0)))}" rx="1.5" fill="var(${p.color})" opacity="${order.includes(i) ? 1 : .6}"><title>${S.years[i]}: ${p.fmt(v)} ${p.unit}</title></rect>`).join("");
+  s += order.map(i => { const v = p.vals[i], ty = v >= 0 ? y(v) - 6 : y(v) + 14; return `<text x="${x(i)}" y="${Math.max(12, Math.min(H - m.b - 2, ty))}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${S.years[i]}</text>`; }).join("");
+  const f = p.fit, yA = f.a + f.b * S.years[0], yB = f.a + f.b * S.years.at(-1);
+  s += `<line x1="${x(0)}" x2="${x(n - 1)}" y1="${y(yA)}" y2="${y(yB)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  const step = narrow ? 10 : 5;
+  s += S.years.map((yr, i) => yr % step === 0 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--muted)">${narrow ? "’" + String(yr).slice(2) : yr}</text>` : "").join("");
+  svg.innerHTML = s;
+}
+function niceTicks(lo, hi, k) { const span = hi - lo, st = Math.pow(10, Math.floor(Math.log10(span / k))), e = span / k / st, step = st * (e >= 5 ? 5 : e >= 2 ? 2 : 1), out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6)); return out; }
+const fmtTick = t => Math.abs(t) >= 100 ? f0(t) : Math.abs(t) >= 10 ? f0(t) : (+t.toFixed(2)).toString();
+
+/* ---------- policy designer ---------- */
+const IDXDEF = {
+  frostKill: { label: "Spring frost bud kill (%)", dir: "above", win: false, thr: false, fmt: f0, unit: "%" },
+  bloomMin: { label: "Coldest night near bloom (°F)", dir: "below", win: false, thr: false, fmt: f1, unit: "°F" },
+  frostAfterPlant: { label: "Frost nights after planting", dir: "above", win: false, thr: false, fmt: f1, unit: "nights" },
+  rain: { label: "Total rainfall (in)", dir: "below", win: true, thr: false, fmt: f2, unit: "in" },
+  water: { label: "Water balance: rain − crop demand (in)", dir: "below", win: true, thr: false, fmt: f2, unit: "in" },
+  hot: { label: "Hot days (count)", dir: "above", win: true, thr: true, fmt: f1, unit: "days" },
+  wet3: { label: "Wettest 3-day rainfall (in)", dir: "above", win: true, thr: false, fmt: f2, unit: "in" }
+};
+const pdEls = ["pIdx", "pM1", "pM2", "pThr", "pTrig", "pExit", "pLim", "pAc", "pLoad", "pTrend"].reduce((o, k) => (o[k] = $(k), o), {});
+for (const k of ["pM1", "pM2"]) pdEls[k].innerHTML = MON.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
+function setupPolicy() {
+  const c = C[S.crop]; $("pdEmpty").hidden = true; $("pdBody").hidden = false;
+  const keys = c.group === "fruit" ? ["frostKill", "bloomMin", "water", "rain", "hot", "wet3"] : ["water", "rain", "hot", "frostAfterPlant", "wet3"];
+  pdEls.pIdx.innerHTML = keys.map(k => `<option value="${k}">${IDXDEF[k].label}</option>`).join("");
+  pdEls.pIdx.value = keys[0]; suggest();
+}
+function idxOpt(k) { const c = C[S.crop];
+  return { crop: c, scale: S.scale, off: S.off, plant: S.plant, m1: +pdEls.pM1.value, m2: +pdEls.pM2.value, thr: +pdEls.pThr.value || (c.heat && c.heat.f) }; }
+function suggest() {
+  const k = pdEls.pIdx.value, d = IDXDEF[k], c = C[S.crop];
+  const win = k === "hot" ? c.heat.months : k === "wet3" ? c.wet.months : c.dry.months;
+  pdEls.pM1.value = win[0]; pdEls.pM2.value = win[1]; pdEls.pThr.value = c.heat.f;
+  $("pWin").hidden = !d.win; $("pThrL").hidden = !d.thr;
+  const v = RL.series(S.D, S.years, k, idxOpt(k));
+  let trig, exit;
+  if (k === "frostKill") { trig = 30; exit = 80; }
+  else if (d.dir === "below") { trig = RL.quantile(v, 0.2); exit = Math.min(...v); }
+  else { trig = RL.quantile(v, 0.8); exit = Math.max(...v); }
+  if (Math.abs(exit - trig) < 1e-6) exit = d.dir === "below" ? trig - 1 : trig + 1;
+  const r = x => k === "hot" || k === "frostAfterPlant" || k === "frostKill" ? Math.round(x) : +x.toFixed(2);
+  pdEls.pTrig.value = r(trig); pdEls.pExit.value = r(exit);
+  $("pTrigL").textContent = `Trigger (pays when ${d.dir === "below" ? "below" : "above"})`;
+  price();
+}
+let pT = null;
+for (const k of ["pM1", "pM2", "pThr", "pTrig", "pExit", "pLim", "pAc", "pLoad", "pTrend"]) pdEls[k].addEventListener("input", () => { clearTimeout(pT); pT = setTimeout(price, 120); });
+pdEls.pIdx.addEventListener("change", suggest); $("pReset").addEventListener("click", suggest);
+$("pdForm").addEventListener("submit", e => e.preventDefault());
+const pSvg = $("pFig").querySelector("svg"); let pLast = null;
+new ResizeObserver(() => pLast && drawPay(pLast)).observe(pSvg);
+function price() {
+  if (!S.D) return; const k = pdEls.pIdx.value, d = IDXDEF[k];
+  const vals = RL.series(S.D, S.years, k, idxOpt(k)), lim = Math.max(0, +pdEls.pLim.value || 0), ac = Math.max(0, +pdEls.pAc.value || 0);
+  const r = RL.priceBurn(S.years, vals, { trigger: +pdEls.pTrig.value, exit: +pdEls.pExit.value, limit: lim, dir: d.dir, detrend: pdEls.pTrend.checked, load: Math.max(0, +pdEls.pLoad.value || 0) });
+  const paid = r.pay.map((v, i) => [v, S.years[i]]).filter(o => o[0] > 0), worstYr = paid.length ? paid.sort((a, b) => b[0] - a[0])[0][1] : null;
+  $("pPrem").textContent = money(r.premium); $("pPremUnit").textContent = `per acre · ${money(r.premium * ac)} for ${f0(ac)} acres`;
+  $("pSummary").innerHTML = paid.length
+    ? `Would have paid in <b>${paid.length} of ${S.years.length}</b> seasons. Expected payout <b>${money(r.el)}</b>/acre (90% interval ${money(r.lo)}–${money(r.hi)}); the biggest payout, <b>${money(r.worst)}</b>/acre, would have come in ${worstYr}.` + (pdEls.pTrend.checked ? (r.adj ? " Past years are shifted to today's climate using the fitted trend." : " No trend adjustment: this index has no statistically clear trend here.") : "")
+    : `This design would never have paid in ${S.years.length} seasons — move the trigger closer to normal conditions.`;
+  const per = r.fit.b * 10;
+  $("pStats").innerHTML = [[money(r.el), "expected payout / acre"], [f1(100 * r.rate) + "%", "rate on line (premium ÷ limit)"], [f0(100 * r.freq) + "%", "of years pay"],
+    [money(r.worst), "largest payout / acre"], [`${per >= 0 ? "+" : "−"}${d.fmt(Math.abs(per))} ${d.unit}`, `index trend per decade${r.fit.p < 0.05 ? " (clear)" : ""}`], [money(r.sd), "payout standard deviation"]]
+    .map(([a, b]) => `<div><b class="num">${a}</b><span>${b}</span></div>`).join("");
+  pLast = { r, lim }; drawPay(pLast);
+}
+function drawPay({ r, lim }) {
+  const svg = pSvg, W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const narrow = W < 520, m = { l: narrow ? 40 : 56, r: 8, t: 14, b: 24 }, iw = W - m.l - m.r, ih = H - m.t - m.b, n = r.pay.length, hi = Math.max(lim, 1);
+  const x = i => m.l + (i + .5) * iw / n, y = v => m.t + (1 - v / hi) * ih, bw = Math.max(1, iw / n - 2);
+  let s = [0, .5, 1].map(f => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(hi * f)}" y2="${y(hi * f)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${y(hi * f) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${money(hi * f)}</text>`).join("");
+  s += r.pay.map((v, i) => `<rect x="${x(i) - bw / 2}" y="${y(v)}" width="${bw}" height="${Math.max(0, y(0) - y(v))}" rx="1.5" fill="var(--field)"><title>${S.years[i]}: ${money(v)}/acre</title></rect>`).join("");
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(r.el)}" y2="${y(r.el)}" stroke="var(--wheat)" stroke-width="2"/><text x="${W - m.r}" y="${y(r.el) - 6}" text-anchor="end" font-size="12" font-weight="700" fill="var(--wheat)">expected ${money(r.el)}</text>`;
+  s += S.years.map((yr, i) => yr % (narrow ? 10 : 5) === 0 ? `<text x="${x(i)}" y="${H - 5}" text-anchor="middle" font-size="12" fill="var(--muted)">${yr}</text>` : "").join("");
+  svg.innerHTML = s;
+}
+
+/* ---------- aid finder ---------- */
+const aidIds = ["aAnnual", "aFruit", "aLive", "aGraze", "aBees", "aRev", "aPol", "aLoss", "aDate"];
+for (const id of aidIds) $(id).addEventListener("input", renderAid);
+$("aidForm").addEventListener("submit", e => e.preventDefault());
+function renderAid() {
+  const f = { annual: $("aAnnual").checked, fruit: $("aFruit").checked, livestock: $("aLive").checked, grazing: $("aGraze").checked, bees: $("aBees").checked,
+    revenue: Math.max(0, +$("aRev").value || 0), hasPolicy: $("aPol").value, loss: $("aLoss").value, date: $("aDate").value };
+  const list = window.PROGRAMS.filter(p => p.match(f) && (!p.need || p.need(f)));
+  if (f.loss) list.sort((a, b) => (a.when === "after" ? 0 : 1) - (b.when === "after" ? 0 : 1));
+  let html = "";
+  if (f.loss && f.date) {
+    const t0 = Date.parse(f.date + "T12:00:00"), now = Date.parse(todayStr() + "T12:00:00");
+    const rows = window.LOSS_CLOCK.filter(r => r.for(f)).map(r => { const due = new Date(t0 + r.days * 864e5), left = Math.round((due - now) / 864e5);
+      return `<tr><td>${esc(r.label)}</td><td class="num">${due.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</td><td class="num" style="color:${left < 0 ? "var(--heat)" : left <= 7 ? "var(--wheat)" : "var(--field)"}">${left < 0 ? "passed " + -left + " d ago" : left + " days left"}</td></tr>`; }).join("");
+    if (rows) html += `<div class="card clock"><h3>Deadline clock from ${esc(f.date)}</h3><table class="stack" style="margin-top:8px"><thead><tr><th>Step</th><th>Due</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="small" style="margin-top:8px">If a deadline has passed, still contact your FSA office or agent — late-filed notices are sometimes accepted with documentation.</p></div>`;
+  }
+  html += list.map(p => `<article class="card prog ${p.when}"><h3><a href="${p.link}">${esc(p.name)}</a><span class="tag">${p.when === "before" ? "Sign up before the season" : "After a loss"}</span></h3>
+    <p class="ag">${esc(p.agency)}</p><p>${esc(p.why)}</p><ul>${p.facts.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="small" style="margin-top:8px"><a href="${p.link}">${esc(p.linkText)} →</a></p></article>`).join("");
+  if (!list.length) html += `<p class="empty">Tick at least one thing you produce.</p>`;
+  $("aidOut").innerHTML = html;
+}
+renderAid();
+
+/* ---------- loss evidence ---------- */
+function setupEvidence() {
+  $("evEmpty").hidden = true; $("evBody").hidden = false;
+  const last = S.D.date[S.D.n - 1]; $("evDate").max = last; $("evDate").min = S.D.date[3];
+  if (!$("evDate").value || $("evDate").value > last) $("evDate").value = last;
+  $("evOut").innerHTML = '<p class="small">Choose a date and build the report.</p>';
+}
+$("evForm").addEventListener("submit", e => {
+  e.preventDefault(); if (!S.D) return; const d = $("evDate").value, E = RL.evidence(S.D, d, 3);
+  if (!E) { $("evOut").innerHTML = '<p class="small">No weather record for that date at this point yet.</p>'; return; }
+  const N = E.hist.length + 1, c = C[S.crop];
+  const rk = (r, word) => r.beyond === 0 ? `the ${word} in all ${N} years on record for this week` : `${word === "coldest" ? "colder" : word === "hottest" ? "hotter" : "wetter"} than ${N - 1 - r.beyond} of the other ${N - 1} years (only ${r.beyond} ${r.beyond === 1 ? "was" : "were"} more extreme)`;
+  const coldDay = E.days.reduce((a, b) => (b.lo < a.lo ? b : a)), hotDay = E.days.reduce((a, b) => (b.hi > a.hi ? b : a));
+  let stage = "";
+  if (c.group === "fruit") { const so = RL.stageOnDate(S.D, coldDay.date, c, S.scale);
+    if (so) { const st = so.stage;
+      stage = st ? `\nModelled bud stage on ${coldDay.date}: ${st[1]} (${f0(so.gdd)} growing degree-days since Mar 1; 10% bud kill at ${st[2]} °F, 90% at ${st[3]} °F). Estimated bud kill that night: ${f0(100 * RL.budKill(coldDay.lo - S.off, st[2], st[3]))}%${S.off ? ` (with the orchard ${S.off} °F colder than the grid)` : ""}.`
+        : `\nModelled bud stage on ${coldDay.date}: outside the frost-sensitive window (${f0(so.gdd)} growing degree-days since Mar 1).`; } }
+  const txt = `WEATHER EVIDENCE — ${S.label} (${S.lat.toFixed(3)}°, ${S.lon.toFixed(3)}°)
+Event window: ${E.days[0].date} to ${E.days.at(-1).date} (${d} ± 3 days)
+
+Lowest temperature: ${f1(coldDay.lo)} °F on ${coldDay.date} — ${rk(E.coldRank, "coldest")}. Normal low for this week ≈ ${f1(E.normLo)} °F.
+Highest temperature: ${f1(hotDay.hi)} °F on ${hotDay.date} — ${rk(E.hotRank, "hottest")}. Normal high ≈ ${f1(E.normHi)} °F.
+Rainfall, 7 days: ${f2(E.ev.p)} in — ${rk(E.wetRank, "wettest")}. Normal ≈ ${f2(E.normP)} in.${stage}
+
+Source: ECMWF ERA5 / ERA5-Land reanalysis via Open-Meteo historical weather API, grid elevation ${f0(S.D.elev * 3.281)} ft; compared with the same calendar week in ${S.D.date[0].slice(0, 4)}–${S.D.date.at(-1).slice(0, 4)}.
+Prepared with Rootline on ${todayStr()}. Reanalysis is a modelled grid value; pair it with nearby NOAA station records, photos and field notes.`;
+  $("evOut").innerHTML = `<h3>Report for ${esc(d)}</h3><pre id="evTxt">${esc(txt)}</pre><button class="btn ghost" type="button" id="evCopy">Copy report</button>
+    <table class="stack" style="margin-top:14px"><thead><tr><th>Date</th><th class="r">Low °F</th><th class="r">High °F</th><th class="r">Rain in</th></tr></thead><tbody>
+    ${E.days.map(x => `<tr><td class="num">${x.date}</td><td class="r num">${f1(x.lo)}</td><td class="r num">${f1(x.hi)}</td><td class="r num">${f2(x.p)}</td></tr>`).join("")}</tbody></table>`;
+  $("evCopy").onclick = async () => { try { await navigator.clipboard.writeText(txt); $("evCopy").textContent = "Copied"; } catch (e) { $("evCopy").textContent = "Select the text above to copy"; } };
+});
+
+/* ---------- restore last farm ---------- */
+const last = store.get("last");
+if (last && isFinite(last.lat)) { setPoint(last.lat, last.lon, last.label); if (C[last.crop]) cropSel.value = last.crop; $("bloom").value = last.bloom || ""; $("off").value = last.off || 0; msg("Last farm restored — press Analyse to run it again."); }
+}
