@@ -54,7 +54,8 @@ function setPoint(lat, lon, label) {
   $("hudBR").textContent = `LAT ${S.lat.toFixed(4)} · LON ${S.lon.toFixed(4)}`;
   if (map) { const icon = L.divIcon({ className: "", html: '<div class="reticle"></div>', iconSize: [0, 0] });
     if (marker) marker.setLatLng([S.lat, S.lon]); else marker = L.marker([S.lat, S.lon], { icon, keyboard: false }).addTo(map);
-    map.flyTo([S.lat, S.lon], 12, { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1.6 }); }
+    const z = 12, wide = window.innerWidth > 860, pt = map.project([S.lat, S.lon], z).subtract([wide ? map.getSize().x * 0.22 : 0, wide ? 0 : -map.getSize().y * 0.18]);
+    map.flyTo(map.unproject(pt, z), z, { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1.6 }); }
 }
 
 /* ---------- place search (Open-Meteo geocoding) ---------- */
