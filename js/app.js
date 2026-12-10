@@ -54,15 +54,25 @@ $("examples").addEventListener("click", e => {
 });
 
 /* ---------- map ---------- */
-let map = null, marker = null, fieldLayer = null, vertexLayer = null, mode = "pin", draft = [];
+let BASE = null, curBase = "satellite", map = null, marker = null, fieldLayer = null, vertexLayer = null, mode = "pin", draft = [];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 try {
   map = L.map("map", { scrollWheelZoom: false, zoomControl: false, attributionControl: true }).setView([38.5, -88], window.innerWidth < 860 ? 3 : 5);
-  L.control.zoom({ position: "bottomleft" }).addTo(map);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics · Places &copy; OpenStreetMap" }).addTo(map);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, opacity: .8 }).addTo(map);
+  L.control.scale({ position: "bottomright", imperial: true, metric: false, maxWidth: 140 }).addTo(map);
+  const esri = n => `https://server.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
+  BASE = {
+    satellite: L.layerGroup([L.tileLayer(esri("World_Imagery"), { maxZoom: 19, maxNativeZoom: 18, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }),
+      L.tileLayer(esri("Reference/World_Boundaries_and_Places"), { maxZoom: 19, maxNativeZoom: 18, opacity: .8 })]),
+    streets: L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }),
+    terrain: L.tileLayer(esri("World_Topo_Map"), { maxZoom: 19, maxNativeZoom: 18, attribution: "Tiles &copy; Esri, USGS, NOAA" })
+  };
+  BASE.satellite.addTo(map);
+  map.on("click focus", () => map.scrollWheelZoom.enable());
+  map.on("mouseout blur", () => map.scrollWheelZoom.disable());
+  map.on("zoomend moveend", () => { $("zoomRd").textContent = `ZOOM ${Math.round(map.getZoom())}`; });
+  $("zoomRd").textContent = `ZOOM ${map.getZoom()}`;
   vertexLayer = L.layerGroup().addTo(map);
-  map.on("mousemove", e => { if (mode !== "draw") $("hudBR").textContent = `LAT ${e.latlng.lat.toFixed(4)} · LON ${e.latlng.lng.toFixed(4)}`; });
+  map.on("mousemove", e => { if (mode !== "draw") $("hudLL").textContent = `LAT ${e.latlng.lat.toFixed(4)} · LON ${e.latlng.lng.toFixed(4)}`; });
   map.on("click", e => {
     if (mode === "draw") {
       if (draft.length >= 3) { const p0 = map.latLngToContainerPoint(draft[0]); if (p0.distanceTo(e.containerPoint) < 18) { finishField(); return; } }
@@ -76,7 +86,7 @@ function setPoint(lat, lon, label, o) {
   S.lat = +(+lat).toFixed(5); S.lon = +(+lon).toFixed(5); S.label = label || `Pinned spot ${S.lat.toFixed(3)}, ${S.lon.toFixed(3)}`;
   $("place").value = S.label; $("coords").textContent = `${S.lat.toFixed(4)}°, ${S.lon.toFixed(4)}°`;
   $("hudTR").innerHTML = `TARGET ACQUIRED<br>${esc(S.label.toUpperCase())}`;
-  $("hudBR").textContent = `LAT ${S.lat.toFixed(4)} · LON ${S.lon.toFixed(4)}`;
+  $("hudLL").textContent = `LAT ${S.lat.toFixed(4)} · LON ${S.lon.toFixed(4)}`;
   if (typeof updateSteps === "function" && $("st1s")) updateSteps();
   if (!map) return;
   const icon = L.divIcon({ className: "", html: '<div class="reticle"></div>', iconSize: [0, 0] });
@@ -84,10 +94,36 @@ function setPoint(lat, lon, label, o) {
   else { marker = L.marker([S.lat, S.lon], { icon, draggable: true, keyboard: false, title: "Drag to move your farm pin" }).addTo(map);
     marker.on("dragend", () => { const ll = marker.getLatLng(); setPoint(ll.lat, ll.lng, "", { fly: false }); nameSpot(); msg("Pin moved."); }); }
   if (opt.fly !== false) {
-    const z = opt.zoom || 14, wide = window.innerWidth > 860, pt = map.project([S.lat, S.lon], z).subtract([wide ? map.getSize().x * 0.22 : 0, wide ? 0 : -map.getSize().y * 0.18]);
-    map.flyTo(map.unproject(pt, z), z, { duration: reduced ? 0 : 1.6 });
+    flyBeside([S.lat, S.lon], opt.zoom || 14);
   }
 }
+/* fly so the target sits in the open part of the map, clear of the console panel */
+function flyBeside(ll, z) {
+  const full = document.querySelector(".hero").classList.contains("full"), wide = innerWidth > 900, sz = map.getSize();
+  const off = full ? [0, 0] : wide ? [sz.x * 0.2, 0] : [0, -sz.y * 0.2];
+  map.flyTo(map.unproject(map.project(ll, z).subtract(off), z), z, { duration: reduced ? 0 : 1.4 });
+}
+/* ---------- map view controls ---------- */
+function setBase(k) {
+  if (!map || !BASE[k] || k === curBase) return; map.removeLayer(BASE[curBase]); BASE[k].addTo(map); curBase = k;
+  document.querySelectorAll("#layerMenu button").forEach(b => b.setAttribute("aria-pressed", b.dataset.layer === k));
+}
+function toggleFull(force) {
+  const h = document.querySelector(".hero"), on = force ?? !h.classList.contains("full");
+  h.classList.toggle("full", on); $("mFull").setAttribute("aria-pressed", on); $("mFullTxt").textContent = on ? "Show panel" : "Expand map";
+  setTimeout(() => map && map.invalidateSize(), 50);
+}
+document.querySelector(".mctl").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !map) return;
+  if (b.id === "mZin") map.zoomIn(); else if (b.id === "mZout") map.zoomOut();
+  else if (b.id === "mHome") map.flyTo([38.5, -96], innerWidth < 900 ? 3 : 4, { duration: reduced ? 0 : 1.2 });
+  else if (b.id === "mFit") { if (fieldLayer) map.flyToBounds(fieldLayer.getBounds(), { padding: [80, 80], duration: reduced ? 0 : 1.2 }); else if (S.lat != null) flyBeside([S.lat, S.lon], 16); else msg("Find your farm first, then this zooms to it."); }
+  else if (b.id === "mLayers") { const m = $("layerMenu"); m.hidden = !m.hidden; b.setAttribute("aria-expanded", !m.hidden); }
+  else if (b.id === "mFull") toggleFull();
+  else if (b.dataset.layer) { setBase(b.dataset.layer); $("layerMenu").hidden = true; $("mLayers").setAttribute("aria-expanded", false); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector(".hero.full")) toggleFull(false); });
+
 /* friendly place name for a dropped pin (OpenStreetMap Nominatim, light use) */
 async function nameSpot() {
   const lat = S.lat, lon = S.lon;
@@ -110,7 +146,7 @@ function drawDraft() {
   draft.forEach(([la, lo], i) => L.circleMarker([la, lo], { radius: i === 0 ? 7 : 5, color: "#fff", weight: 2, fillColor: i === 0 ? "#fc3d21" : "#4cc9f0", fillOpacity: 1, interactive: false }).addTo(vertexLayer));
   if (draft.length > 1) L.polyline(draft.length > 2 ? [...draft, draft[0]] : draft, { color: "#4cc9f0", weight: 2, dashArray: "6 5", interactive: false }).addTo(vertexLayer);
   const ac = draft.length > 2 ? geodesicAcres(draft) : 0;
-  $("hudBR").textContent = draft.length > 2 ? `DRAWING · ${draft.length} CORNERS · ${f1(ac)} ACRES` : `DRAWING · ${draft.length} CORNER${draft.length === 1 ? "" : "S"} · TAP MORE`;
+  $("hudLL").textContent = draft.length > 2 ? `DRAWING · ${draft.length} CORNERS · ${f1(ac)} ACRES` : `DRAWING · ${draft.length} CORNER${draft.length === 1 ? "" : "S"} · TAP MORE`;
   $("mFinish").disabled = draft.length < 3; $("mUndo").disabled = !draft.length;
 }
 function setMode(m) {
@@ -120,7 +156,7 @@ function setMode(m) {
   if (m === "draw") {
     draft = []; drawDraft();
     if (map && (map.getZoom() < 15 || S.lat != null)) { const c = S.lat != null ? [S.lat, S.lon] : map.getCenter(), z = Math.max(16, map.getZoom()), wide = window.innerWidth > 860;
-      const pt = map.project(c, z).subtract([wide ? map.getSize().x * 0.22 : 0, wide ? 0 : -map.getSize().y * 0.12]); map.flyTo(map.unproject(pt, z), z, { duration: reduced ? 0 : 1.2 }); }
+      flyBeside(c, z); }
     $("hudTR").innerHTML = "DRAW MODE<br>TAP EACH CORNER OF YOUR FIELD";
     msg("Tap each corner of your field on the map. Tap the red first corner or press Done to close it.");
   } else { vertexLayer && vertexLayer.clearLayers(); }
